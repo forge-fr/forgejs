@@ -35,11 +35,13 @@
 - [Validation](./guides/http/validation.md) — Validate params, query, headers, and JSON bodies with Zod v4, Valibot v1, or any Standard Schema v1 library.
 - [Response Validation & Serialization](./guides/http/serialization.md) — Check outgoing response data with validatedHandler({ response }) so sensitive fields never slip into API output.
 - [OpenAPI 3.1 & Swagger UI](./guides/http/openapi.md) — Generate OpenAPI 3.1 specs straight from your route schemas and serve a hardened Swagger UI page automatically.
+- [Type-Safe RPC Client](./guides/http/rpc-client.md) — Share end-to-end typed HTTP contracts between your ForgeJS backend and frontend or SDK clients with zero codegen via @forge-fr/client.
 
 ### Part D: Database & Data Access
 
-- [Database Overview](./guides/database/overview.md) — How ForgeJS handles PostgreSQL, Drizzle, and Prisma connections, clean error mapping, and password masking in database URLs.
+- [Database Overview](./guides/database/overview.md) — How ForgeJS handles PostgreSQL, SQLite/Turso, Cloudflare D1, MySQL, Neon HTTP, Drizzle, and Prisma with unified plugins and safe errors.
 - [PostgreSQL](./guides/database/postgresql.md) — Connect to PostgreSQL with connection pooling, safe transactions, typed SQL error handling, and checksum-checked migrations.
+- [SQLite, D1, MySQL & Neon](./guides/database/edge-and-multi-engine.md) — Connect ForgeJS to SQLite, Turso LibSQL, Cloudflare D1, MySQL, PlanetScale, and Neon Serverless HTTP with unified adapters and plugins.
 - [Drizzle ORM](./guides/database/drizzle.md) — Use Drizzle ORM with full native TypeScript schema inference via createDrizzlePostgresPlugin() and automatic pool cleanup.
 - [Prisma ORM](./guides/database/prisma.md) — Connect PrismaClient (v5, v6, or v7+) to the ForgeJS kernel with clean error mapping and automatic $disconnect on shutdown.
 - [Repository Pattern](./guides/database/repository-pattern.md) — Keep business logic independent from your ORM by defining repository tokens that can be swapped cleanly in tests.
@@ -61,17 +63,21 @@
 ### Part G: Advanced Features
 
 - [Caching & Redis](./guides/advanced/caching.md) — Fast in-memory LRU cache, safe SCAN-based Redis caching, duplicate-request protection via getOrSet(), and tag invalidation.
-- [Queues & Background Jobs](./guides/advanced/queues.md) — Run background jobs with Memory, Redis, or PostgreSQL drivers, automatic retries, dead-letter replay, and clean worker shutdown.
+- [Queues & Background Jobs](./guides/advanced/queues.md) — Run background jobs, cron schedules with distributed locks, transactional outbox relays, and durable event bridges via @forge-fr/queue.
 - [Events & Hooks](./guides/advanced/events-and-hooks.md) — Emit typed domain events with flexible error handling and run ordered hook pipelines using @forge-fr/core.
 - [File Storage & S3](./guides/advanced/storage.md) — Store files in memory, on local disk, or on S3 (without the AWS SDK) with path-traversal protection and file signature checks.
-- [WebSockets & Server-Sent Events](./guides/advanced/realtime.md) — Add real-time WebSockets (app.ws()) with pre-upgrade authentication and Origin checks, plus Server-Sent Events streaming.
+- [WebSockets & Server-Sent Events](./guides/advanced/realtime.md) — Add real-time WebSockets (app.ws()), Server-Sent Events, and horizontally scaled multi-node rooms with Redis Streams, PostgreSQL, NATS, and Durable Objects.
 - [Logging, Metrics, Tracing & Health Checks](./guides/advanced/observability.md) — Structured JSON logging with automatic secret masking, correlation IDs, OpenTelemetry tracing, and /health/live & /health/ready endpoints.
+- [Webhooks & Signing](./guides/advanced/webhooks.md) — Verify Stripe, GitHub, and Standard Webhooks signatures with replay protection, idempotency stores, and SSRF-safe outbound retries.
+- [Transactional Mail](./guides/advanced/mail.md) — Send XSS-safe transactional emails via Resend, Postmark, SendGrid, or Mailgun with automatic provider failover using @forge-fr/mail.
+- [AI & LLM Streaming](./guides/advanced/ai-streaming.md) — Stream normalized OpenAI, Anthropic, and Gemini SSE responses, run multi-step tool loops, and validate structured JSON via @forge-fr/ai.
 
 ### Part H: Testing & Production
 
 - [Testing](./guides/deployment/testing.md) — Test HTTP routes, WebSockets, DI overrides, and plugins fast in memory with identical behavior on Node.js and Bun.
 - [Runtime Compatibility](./guides/deployment/runtime-compatibility.md) — Honest runtime matrix separating what is tested locally (Node.js v22.23.5, Bun 1.4.4) from CI-configured targets.
 - [Production Deployment](./guides/deployment/production.md) — Production checklist covering NODE_ENV=production, graceful shutdown on SIGTERM, health checks, and reverse proxies.
+- [Deploy-Ready Starters](./guides/deployment/starter-templates.md) — Explore six runnable ForgeJS starter repositories for Docker, Cloudflare Workers D1, Bun workers, Realtime clusters, SaaS billing, and AI.
 - [Performance & Benchmarks](./guides/deployment/performance.md) — How ForgeJS stays fast and the exact reproducible Node.js v22.23.5 and Bun 1.4.4 benchmark numbers from benchmarks/RESULTS.md.
 
 ### Part I: CLI Reference

@@ -54,3 +54,6 @@ attachProcessShutdown(server, {
   },
 });
 ```
+
+- [Example: Node.js Multi-Stage Docker API](https://github.com/forge-fr/forgejs/tree/main/examples/node-docker-api) — Production-hardened Node.js 22 API with non-root multi-stage Dockerfile, compose, and OpenAPI.
+- [Browse All 6 Deploy-Ready Starters](/docs/deployment/starter-templates) — Docker, Cloudflare Workers D1, Bun Queue Worker, Realtime Cluster, SaaS Billing, and AI RPC.

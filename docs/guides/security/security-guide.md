@@ -40,12 +40,66 @@ const safePath = resolveConfinedPath('/var/app/uploads', '2026/avatar.png');
 const clean = sanitizeObject({ name: 'alice' });
 ```
 
+## Distributed & sliding-window rate limiting (Redis & PostgreSQL)
+
+In multi-instance deployments, swap the default in-memory limiter for createRedisRateLimitStore() (atomic Lua sliding-window scripts for ioredis / node-redis), createPostgresRateLimitStore() (single-statement INSERT ... ON CONFLICT DO UPDATE with zero Redis dependency), or createSlidingWindowMemoryRateLimitStore() for single-node accuracy.
+
+**Redis Store (Atomic Lua) (`src/rate-limit-redis.ts`)**
+
+```ts
+import {
+  createRateLimitMiddleware,
+  createRedisRateLimitStore,
+  type RedisRateLimitClientLike,
+} from '@forge-fr/security';
+
+export function createClusterRateLimiter(redis: RedisRateLimitClientLike) {
+  const store = createRedisRateLimitStore({
+    client: redis,
+    keyPrefix: 'forge:rl:',
+    algorithm: 'sliding-window',
+  });
+
+  return createRateLimitMiddleware({
+    store,
+    windowMs: 60_000,
+    max: 120,
+    trustProxy: true,
+  });
+}
+```
+
+**PostgreSQL Store (No Redis) (`src/rate-limit-pg.ts`)**
+
+```ts
+import {
+  createPostgresRateLimitStore,
+  createRateLimitMiddleware,
+  type PostgresRateLimitSqlLike,
+} from '@forge-fr/security';
+
+export async function createPgRateLimiter(sql: PostgresRateLimitSqlLike) {
+  const store = createPostgresRateLimitStore({
+    sql,
+    tableName: 'forge_rate_limits',
+    algorithm: 'sliding-window',
+  });
+  await store.ensureSchema();
+
+  return createRateLimitMiddleware({
+    store,
+    windowMs: 60_000,
+    max: 120,
+  });
+}
+```
+
 ## Built-in defaults vs. optional packages vs. your duties
 
 | Layer | Included Controls |
 | --- | --- |
 | Built-in Framework Defaults | 1 MiB body size limit (413), safe route params, JSON prototype key stripping, hidden 5xx details, safe log line breaks, SecretValue masking |
-| Optional @forge-fr/security & @forge-fr/auth | Security headers (CSP/HSTS), strict CORS, CSRF checks, rate limiting, SSRF-safe fetch, Argon2id passwords, strict JWTs, RBAC/ABAC |
+| Optional @forge-fr/security & @forge-fr/auth | Security headers (CSP/HSTS), strict CORS, CSRF checks, memory/Redis/Postgres sliding-window rate limiting, SSRF-safe fetch, Argon2id & WebCrypto PBKDF2, strict JWTs, RBAC/ABAC |
 | Your App & Infrastructure Duties | Calling ownership and tenant checks on every data fetch, HTTPS/TLS, WAF/DDoS protection, secret rotation, and container isolation |
 
 ## Honest security boundaries

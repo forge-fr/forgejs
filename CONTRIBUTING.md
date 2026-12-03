@@ -23,9 +23,13 @@ npm run build
 
 | Command | What It Checks |
 | :--- | :--- |
-| `npm run build` | Builds all 21 `@forge-fr/*` packages in dependency order |
+| `npm run pr:review` | Runs automated PR security, boundary, quality, and governance checks |
+| `npm run changeset` | Creates a new Changeset entry for package version bumps & changelog |
+| `npm run version-packages` | Applies pending changesets, syncs source version constants & updates `CHANGELOG.md` |
+| `npm run release:notes` | Previews automated GitHub Release notes & 25-package table from `CHANGELOG.md` |
+| `npm run build` | Builds all 25 `@forge-fr/*` packages in dependency order |
 | `npm run packages:validate` | Validates workspace manifests, exports (`./package.json`), and dist outputs |
-| `npm run typecheck` | Runs strict TypeScript checks across all 21 packages |
+| `npm run typecheck` | Runs strict TypeScript checks across all 25 packages |
 | `npm run packages:verify` | Verifies package tarballs, `require(esm)`, and ESM/CLI smoke tests |
 | `npm run docs:verify` | Type-checks and runs every `ts forge-example` doc snippet |
 | `npm run bench` | Runs the reproducible 6-framework benchmark suite (Elysia, Hono, Fastify, NestJS, Express) |
@@ -51,13 +55,13 @@ npm run build
    - `fix(auth): ...`
    - `docs: ...`
    - `perf(router): ...`
-4. Verify your changes pass `npm run build`, `npm run typecheck`, `npm run packages:verify`, and `npm run docs:verify`.
+4. Verify your changes pass `npm run pr:review`, `npm run build`, `npm run typecheck`, `npm run packages:verify`, and `npm run docs:verify`.
 5. Fill out the Pull Request template checklist cleanly.
 
 For documentation previews and interactive backend testing, visit [https://forgejs.id](https://forgejs.id).
 
 ---
 
-## 4. Code of Conduct
+## 4. Governance & Code of Conduct
 
-All contributors and maintainers agree to follow our [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md).
+All contributors and maintainers agree to follow our [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) and [`GOVERNANCE.md`](./GOVERNANCE.md).

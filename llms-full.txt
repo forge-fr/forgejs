@@ -52,11 +52,13 @@
 - [Validation](https://github.com/forge-fr/forgejs/docs/http/validation.md) — Validate params, query, headers, and JSON bodies with Zod v4, Valibot v1, or any Standard Schema v1 library.
 - [Response Validation & Serialization](https://github.com/forge-fr/forgejs/docs/http/serialization.md) — Check outgoing response data with validatedHandler({ response }) so sensitive fields never slip into API output.
 - [OpenAPI 3.1 & Swagger UI](https://github.com/forge-fr/forgejs/docs/http/openapi.md) — Generate OpenAPI 3.1 specs straight from your route schemas and serve a hardened Swagger UI page automatically.
+- [Type-Safe RPC Client](https://github.com/forge-fr/forgejs/docs/http/rpc-client.md) — Share end-to-end typed HTTP contracts between your ForgeJS backend and frontend or SDK clients with zero codegen via @forge-fr/client.
 
 ### Part D: Database & Data Access
 
-- [Database Overview](https://github.com/forge-fr/forgejs/docs/database/overview.md) — How ForgeJS handles PostgreSQL, Drizzle, and Prisma connections, clean error mapping, and password masking in database URLs.
+- [Database Overview](https://github.com/forge-fr/forgejs/docs/database/overview.md) — How ForgeJS handles PostgreSQL, SQLite/Turso, Cloudflare D1, MySQL, Neon HTTP, Drizzle, and Prisma with unified plugins and safe errors.
 - [PostgreSQL](https://github.com/forge-fr/forgejs/docs/database/postgresql.md) — Connect to PostgreSQL with connection pooling, safe transactions, typed SQL error handling, and checksum-checked migrations.
+- [SQLite, D1, MySQL & Neon](https://github.com/forge-fr/forgejs/docs/database/edge-and-multi-engine.md) — Connect ForgeJS to SQLite, Turso LibSQL, Cloudflare D1, MySQL, PlanetScale, and Neon Serverless HTTP with unified adapters and plugins.
 - [Drizzle ORM](https://github.com/forge-fr/forgejs/docs/database/drizzle.md) — Use Drizzle ORM with full native TypeScript schema inference via createDrizzlePostgresPlugin() and automatic pool cleanup.
 - [Prisma ORM](https://github.com/forge-fr/forgejs/docs/database/prisma.md) — Connect PrismaClient (v5, v6, or v7+) to the ForgeJS kernel with clean error mapping and automatic $disconnect on shutdown.
 - [Repository Pattern](https://github.com/forge-fr/forgejs/docs/database/repository-pattern.md) — Keep business logic independent from your ORM by defining repository tokens that can be swapped cleanly in tests.
@@ -78,17 +80,21 @@
 ### Part G: Advanced Features
 
 - [Caching & Redis](https://github.com/forge-fr/forgejs/docs/advanced/caching.md) — Fast in-memory LRU cache, safe SCAN-based Redis caching, duplicate-request protection via getOrSet(), and tag invalidation.
-- [Queues & Background Jobs](https://github.com/forge-fr/forgejs/docs/advanced/queues.md) — Run background jobs with Memory, Redis, or PostgreSQL drivers, automatic retries, dead-letter replay, and clean worker shutdown.
+- [Queues & Background Jobs](https://github.com/forge-fr/forgejs/docs/advanced/queues.md) — Run background jobs, cron schedules with distributed locks, transactional outbox relays, and durable event bridges via @forge-fr/queue.
 - [Events & Hooks](https://github.com/forge-fr/forgejs/docs/advanced/events-and-hooks.md) — Emit typed domain events with flexible error handling and run ordered hook pipelines using @forge-fr/core.
 - [File Storage & S3](https://github.com/forge-fr/forgejs/docs/advanced/storage.md) — Store files in memory, on local disk, or on S3 (without the AWS SDK) with path-traversal protection and file signature checks.
-- [WebSockets & Server-Sent Events](https://github.com/forge-fr/forgejs/docs/advanced/realtime.md) — Add real-time WebSockets (app.ws()) with pre-upgrade authentication and Origin checks, plus Server-Sent Events streaming.
+- [WebSockets & Server-Sent Events](https://github.com/forge-fr/forgejs/docs/advanced/realtime.md) — Add real-time WebSockets (app.ws()), Server-Sent Events, and horizontally scaled multi-node rooms with Redis Streams, PostgreSQL, NATS, and Durable Objects.
 - [Logging, Metrics, Tracing & Health Checks](https://github.com/forge-fr/forgejs/docs/advanced/observability.md) — Structured JSON logging with automatic secret masking, correlation IDs, OpenTelemetry tracing, and /health/live & /health/ready endpoints.
+- [Webhooks & Signing](https://github.com/forge-fr/forgejs/docs/advanced/webhooks.md) — Verify Stripe, GitHub, and Standard Webhooks signatures with replay protection, idempotency stores, and SSRF-safe outbound retries.
+- [Transactional Mail](https://github.com/forge-fr/forgejs/docs/advanced/mail.md) — Send XSS-safe transactional emails via Resend, Postmark, SendGrid, or Mailgun with automatic provider failover using @forge-fr/mail.
+- [AI & LLM Streaming](https://github.com/forge-fr/forgejs/docs/advanced/ai-streaming.md) — Stream normalized OpenAI, Anthropic, and Gemini SSE responses, run multi-step tool loops, and validate structured JSON via @forge-fr/ai.
 
 ### Part H: Testing & Production
 
 - [Testing](https://github.com/forge-fr/forgejs/docs/deployment/testing.md) — Test HTTP routes, WebSockets, DI overrides, and plugins fast in memory with identical behavior on Node.js and Bun.
 - [Runtime Compatibility](https://github.com/forge-fr/forgejs/docs/deployment/runtime-compatibility.md) — Honest runtime matrix separating what is tested locally (Node.js v22.23.5, Bun 1.4.4) from CI-configured targets.
 - [Production Deployment](https://github.com/forge-fr/forgejs/docs/deployment/production.md) — Production checklist covering NODE_ENV=production, graceful shutdown on SIGTERM, health checks, and reverse proxies.
+- [Deploy-Ready Starters](https://github.com/forge-fr/forgejs/docs/deployment/starter-templates.md) — Explore six runnable ForgeJS starter repositories for Docker, Cloudflare Workers D1, Bun workers, Realtime clusters, SaaS billing, and AI.
 - [Performance & Benchmarks](https://github.com/forge-fr/forgejs/docs/deployment/performance.md) — How ForgeJS stays fast and the exact reproducible Node.js v22.23.5 and Bun 1.4.4 benchmark numbers from benchmarks/RESULTS.md.
 
 ### Part I: CLI Reference
@@ -2000,6 +2006,64 @@ app.get('/catalog', (ctx) =>
 );
 ```
 
+## Streaming multipart uploads & magic-byte checks
+
+Process large file uploads without buffering the entire request in RAM using readMultipartStream(ctx.request) on any runtime (Node.js, Bun, or Edge), or parseNodeMultipart(req) for Node.js/Express streams. Pair with sanitizeUploadFilename() and verifyUploadMagicBytes() to prevent forged MIME types and directory traversal.
+
+**Web Streams (Node / Bun / Edge) (`src/routes/upload.ts`)**
+
+```ts
+import {
+  createHttpApp,
+  readMultipartStream,
+  sanitizeUploadFilename,
+  verifyUploadMagicBytes,
+} from '@forge-fr/http';
+
+const app = createHttpApp();
+
+app.post('/api/uploads', async (ctx) => {
+  const uploaded: Array<{ name: string; size: number; mime: string }> = [];
+
+  for await (const part of readMultipartStream(ctx.request, {
+    maxFiles: 4,
+    maxFileBytes: 5 * 1_048_576,
+    allowedMimeTypes: ['image/png', 'image/jpeg', 'application/pdf'],
+  })) {
+    if (part.kind === 'file') {
+      const bytes = await part.bytes();
+      if (!verifyUploadMagicBytes(bytes, part.contentType)) {
+        return ctx.json({ error: { code: 'INVALID_FILE_SIGNATURE', message: 'File signature mismatch' } }, { status: 415 });
+      }
+      uploaded.push({
+        name: sanitizeUploadFilename(part.filename),
+        size: bytes.byteLength,
+        mime: part.contentType,
+      });
+    }
+  }
+
+  return ctx.json({ uploaded }, { status: 201 });
+});
+```
+
+**Node.js / Express Helper (`src/node-upload.ts`)**
+
+```ts
+import { parseNodeMultipart } from '@forge-fr/http';
+import type { IncomingMessage } from 'node:http';
+
+export async function handleRawNodeUpload(req: IncomingMessage) {
+  const { fields, files } = await parseNodeMultipart(req, {
+    maxFiles: 3,
+    maxFileBytes: 5 * 1_048_576,
+    verifyMagicBytes: true,
+  });
+
+  return { fields, fileNames: files.map((f) => f.filename) };
+}
+```
+
 ---
 
 # Middleware & Hooks
@@ -2193,31 +2257,176 @@ const spec = generateOpenApiDocument(app, { title: 'Forge Store API', version: '
 
 ---
 
+# Type-Safe RPC Client
+
+> Share end-to-end typed HTTP contracts between your ForgeJS backend and frontend or SDK clients with zero codegen via @forge-fr/client.
+
+- **Section**: HTTP & API Development
+- **Packages**: @forge-fr/client, @forge-fr/http, @forge-fr/validation
+- **Version**: v1.0.0
+- **Updated**: 2026-12-03
+- **HTML URL**: https://github.com/forge-fr/forgejs/docs/http/rpc-client
+- **Markdown URL**: https://github.com/forge-fr/forgejs/docs/http/rpc-client.md
+- **Source**: https://github.com/forge-fr/forgejs/blob/main/packages/client/src/index.ts
+
+## End-to-end inference with createTypedApp() & createClient()
+
+@forge-fr/client is a zero-dependency Web Fetch RPC client that infers exact path parameters, query parameters, JSON request bodies, and typed responses directly from your ForgeJS server routes — with zero build-time codegen.
+
+Wrap any ForgeHttpApp with createTypedApp(app) and chain validatedHandler() routes, then export only `type AppType = typeof typedApp` to your frontend, mobile app, or internal SDK.
+
+**Server (Typed App) (`src/app.ts`)**
+
+```ts
+import { createTypedApp } from '@forge-fr/client';
+import { createHttpApp } from '@forge-fr/http';
+import { validatedHandler } from '@forge-fr/validation';
+import { z } from 'zod';
+
+const httpApp = createHttpApp();
+
+export const app = createTypedApp(httpApp)
+  .get('/healthz', (ctx) => ctx.json({ status: 'ok' as const }))
+  .post(
+    '/api/prompts/analyze',
+    validatedHandler(
+      {
+        body: z.object({ prompt: z.string().min(1).max(4000) }),
+        response: z.object({
+          wordCount: z.number(),
+          estimatedTokens: z.number(),
+          ready: z.boolean(),
+        }),
+      },
+      (ctx, { body }) => {
+        const wordCount = body.prompt.trim().split(/\s+/).filter(Boolean).length;
+        return ctx.json({
+          wordCount,
+          estimatedTokens: Math.ceil(wordCount * 1.3),
+          ready: true,
+        });
+      },
+    ),
+  );
+
+export type AppType = typeof app;
+```
+
+**Client (Browser / Node / Edge) (`src/client.ts`)**
+
+```ts
+import { createClient, ForgeClientError } from '@forge-fr/client';
+import type { AppType } from './app.js';
+
+const api = createClient<AppType>('https://api.example.com', {
+  timeoutMs: 10_000,
+  retries: { attempts: 2, delayMs: 250 },
+  headers: () => ({ authorization: `Bearer ${getAccessToken()}` }),
+});
+
+// Path, method, request body, and response JSON are all type-checked
+const res = await api['/api/prompts/analyze'].$post({
+  body: { prompt: 'Summarize quarterly revenue trends' },
+});
+
+if (res.ok) {
+  const data = await res.json();
+  console.info(data.wordCount, data.estimatedTokens, data.ready);
+}
+
+// Or throw a typed ForgeClientError automatically on non-2xx responses:
+try {
+  const parsed = await api['/api/prompts/analyze'].$post({
+    body: { prompt: 'Hello ForgeJS' },
+    throwOnError: true,
+  });
+  console.info(await parsed.json());
+} catch (err) {
+  if (err instanceof ForgeClientError) {
+    console.error(err.status, err.code, err.requestId);
+  }
+}
+```
+
+- [Example: AI Streaming + Type-Safe RPC Fullstack](https://github.com/forge-fr/forgejs/tree/main/examples/ai-streaming-rpc-fullstack) — Runnable starter combining createTypedApp(), createClient<AppType>(), and @forge-fr/ai streaming.
+- [API Reference: @forge-fr/client](/api/client) — Full export catalog for createClient, createTypedApp, defineContract, and error classes.
+
+## Contract-first APIs with defineContract() & mountContract()
+
+For monorepos where frontend and backend share a lightweight contract package without importing server runtime code, define routes once with defineContract() and defineRoute(), then mount handlers on the server with mountContract().
+
+**File: `packages/contracts/src/users.ts`**
+
+```ts
+import { createClient, defineContract, defineRoute, mountContract } from '@forge-fr/client';
+import { createHttpApp } from '@forge-fr/http';
+import { z } from 'zod';
+
+export const usersContract = defineContract({
+  getUser: defineRoute({
+    method: 'GET',
+    path: '/api/users/:id',
+    params: z.object({ id: z.string().uuid() }),
+    response: z.object({ id: z.string(), email: z.string().email() }),
+  }),
+});
+
+// Server: validates params/query/headers/body/response via Standard Schema v1
+const serverApp = mountContract(createHttpApp(), usersContract, {
+  getUser: (_ctx, { params }) => ({ id: params.id, email: 'ada@forgejs.dev' }),
+});
+
+// Client: zero runtime dependency on server code
+const client = createClient<typeof usersContract>('https://api.example.com');
+const userUrl = client['/api/users/:id'].$url({ params: { id: '550e8400-e29b-41d4-a716-446655440000' } });
+```
+
+## Built-in client resilience & error parsing
+
+- Parses ForgeJS structured error envelopes ({ error: { code, message, details, requestId } }) into typed ForgeClientError instances.
+- Supports per-request timeouts (ForgeClientTimeoutError), AbortSignal cancellation, and configurable retry backoff for idempotent requests.
+- Provides onRequest / onResponse / onError interceptors and dynamic async headers() factories for refreshing bearer tokens.
+- Works everywhere Web Fetch exists — browsers, React/Vue/Svelte apps, Node.js 22+, Bun, Deno, and Cloudflare Workers.
+
+---
+
 # Database Overview
 
-> How ForgeJS handles PostgreSQL, Drizzle, and Prisma connections, clean error mapping, and password masking in database URLs.
+> How ForgeJS handles PostgreSQL, SQLite/Turso, Cloudflare D1, MySQL, Neon HTTP, Drizzle, and Prisma with unified plugins and safe errors.
 
 - **Section**: Database & Data Access
 - **Packages**: @forge-fr/database, @forge-fr/drizzle, @forge-fr/prisma
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-12-03
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/database/overview
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/database/overview.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/data-and-auth.md
 
-## Official database integrations
+## Official database engines & ORM integrations
 
-- @forge-fr/database — Direct PostgreSQL support (powered by postgres-js) with connection pooling, transactions, migrations, and typed errors.
-- @forge-fr/drizzle — Drizzle ORM plugin that keeps 100% of Drizzle native TypeScript query inference.
-- @forge-fr/prisma — Prisma ORM plugin supporting Prisma v5, v6, and v7+ generated clients with clean error mapping.
+@forge-fr/database ships five first-class database adapters covering traditional TCP pools and zero-TCP serverless/edge runtimes behind the exact same DatabaseAdapter, UnitOfWork, health check, and error-normalization contracts.
 
 > **NOTE: Using another ORM or database?**
 >
 > TypeORM, MikroORM, Sequelize, and Knex do not have official ForgeJS plugins. You can still plug in any database or ORM cleanly using the DatabaseAdapter interface and createDatabasePlugin().
 
+| Engine / ORM | Package & Entrypoint | Factory / Plugin |
+| --- | --- | --- |
+| PostgreSQL (TCP pool) | @forge-fr/database | createPostgresAdapter / createPostgresPlugin |
+| SQLite / LibSQL / Turso | @forge-fr/database | createSqliteAdapter / createSqlitePlugin |
+| Cloudflare D1 (Edge) | @forge-fr/database/edge | createD1Adapter / createD1Plugin |
+| MySQL / PlanetScale | @forge-fr/database | createMysqlAdapter / createMysqlPlugin |
+| Neon Serverless HTTP | @forge-fr/database/edge | createNeonHttpAdapter / createNeonHttpPlugin |
+| Drizzle ORM | @forge-fr/drizzle | createDrizzlePostgresPlugin / createDrizzleAdapter |
+| Prisma ORM (v5–v7+) | @forge-fr/prisma | createPrismaPlugin / createPrismaAdapter |
+
+- [Guide: SQLite, D1, MySQL & Neon HTTP](/docs/database/edge-and-multi-engine) — Full code examples for Turso/LibSQL, Cloudflare D1, MySQL/PlanetScale, and Neon HTTP.
+- [Example: Cloudflare Workers + D1 + Drizzle](https://github.com/forge-fr/forgejs/tree/main/examples/cloudflare-workers-d1-drizzle) — Edge-ready Worker combining createD1Adapter(), Drizzle, Cloudflare KV cache, and R2 storage.
+- [Example: Bun + PostgreSQL + Queue Worker](https://github.com/forge-fr/forgejs/tree/main/examples/bun-postgres-queue-worker) — Production Bun API with PostgreSQL SKIP LOCKED background workers and mail delivery.
+
 ## Safe URL masking & typed database errors
 
-Database adapters hide passwords in connection URLs via redactDatabaseUrl() and turn raw driver errors into typed ForgeError classes (hidden from clients by default so SQL details never leak).
+Database adapters hide passwords in connection URLs via redactDatabaseUrl() and turn raw PostgreSQL, MySQL, and SQLite/D1 driver errors into typed ForgeError classes (hidden from clients by default so SQL details never leak).
 
 **File: `src/db/errors.ts`**
 
@@ -2300,6 +2509,130 @@ createMigrationRunner() stores a SHA-256 checksum for every applied migration an
 | --- | --- |
 | read uncommitted · read committed | 23505 → DatabaseUniqueViolationError (duplicate key) |
 | repeatable read · serializable | 23503 → DatabaseForeignKeyError · 40001/40P01 → DatabaseSerializationError |
+
+---
+
+# SQLite, D1, MySQL & Neon
+
+> Connect ForgeJS to SQLite, Turso LibSQL, Cloudflare D1, MySQL, PlanetScale, and Neon Serverless HTTP with unified adapters and plugins.
+
+- **Section**: Database & Data Access
+- **Packages**: @forge-fr/database, @forge-fr/drizzle
+- **Version**: v1.0.0
+- **Updated**: 2026-12-03
+- **HTML URL**: https://github.com/forge-fr/forgejs/docs/database/edge-and-multi-engine
+- **Markdown URL**: https://github.com/forge-fr/forgejs/docs/database/edge-and-multi-engine.md
+- **Source**: https://github.com/forge-fr/forgejs/blob/main/packages/database/src/index.ts
+
+## SQLite, LibSQL & Turso (createSqliteAdapter / createSqlitePlugin)
+
+Use createSqliteAdapter() or createSqlitePlugin() for local embedded SQLite files (file:./app.db), in-memory test databases (:memory:), or remote Turso/LibSQL clusters (libsql://...). SQLite error codes (SQLITE_CONSTRAINT_UNIQUE, SQLITE_CONSTRAINT_FOREIGNKEY, SQLITE_BUSY) are mapped automatically to typed ForgeJS database errors.
+
+**File: `src/db/sqlite.ts`**
+
+```ts
+import { createKernel, secret } from '@forge-fr/core';
+import { createSqlitePlugin, DefaultDatabaseTokens } from '@forge-fr/database';
+
+const kernel = createKernel({
+  plugins: [
+    [
+      createSqlitePlugin(),
+      {
+        url: secret(process.env.TURSO_DATABASE_URL ?? 'file:./local.db'),
+        authToken: process.env.TURSO_AUTH_TOKEN
+          ? secret(process.env.TURSO_AUTH_TOKEN)
+          : undefined,
+      },
+    ],
+  ],
+});
+
+await kernel.start();
+const db = kernel.container.resolve(DefaultDatabaseTokens.adapter);
+const { rows } = await db.client.execute(
+  'SELECT id, email FROM users WHERE active = ? LIMIT 20',
+  [1],
+);
+```
+
+## Cloudflare D1 at the Edge (@forge-fr/database/edge)
+
+Import createD1Adapter() from the pure WinterCG @forge-fr/database/edge subpath inside Cloudflare Workers. It wraps your env.DB D1Database binding with parameterized query(), queryOne(), execute(), atomic batch transactions, and Drizzle compatibility — with zero Node.js built-ins.
+
+**File: `src/worker-db.ts`**
+
+```ts
+import { createD1Adapter, type D1DatabaseLike } from '@forge-fr/database/edge';
+
+export async function listAndInsertNote(envDb: D1DatabaseLike, title: string, body: string) {
+  const d1 = createD1Adapter({ binding: envDb });
+  await d1.connect();
+
+  await d1.client.execute(
+    'INSERT INTO notes (id, title, body, created_at) VALUES (?, ?, ?, ?)',
+    [crypto.randomUUID(), title, body, new Date().toISOString()],
+  );
+
+  return d1.client.query<{ id: string; title: string }>(
+    'SELECT id, title FROM notes ORDER BY created_at DESC LIMIT 20',
+  );
+}
+```
+
+- [Example: Cloudflare Workers + D1 + Drizzle + KV + R2](https://github.com/forge-fr/forgejs/tree/main/examples/cloudflare-workers-d1-drizzle) — Full deployable Worker starter with wrangler.toml, D1 schema, Drizzle adapter, KV cache, and R2.
+
+## MySQL / PlanetScale & Neon Serverless HTTP
+
+Use createMysqlAdapter() / createMysqlPlugin() for MySQL 8+ and PlanetScale connection pools (mapping ER_DUP_ENTRY / 1062 and foreign-key errors automatically), or createNeonHttpAdapter() / createNeonHttpPlugin() for zero-TCP PostgreSQL queries over HTTPS fetch in Edge workers.
+
+**MySQL / PlanetScale (`src/db/mysql.ts`)**
+
+```ts
+import { createKernel, secret } from '@forge-fr/core';
+import { createMysqlPlugin, DefaultDatabaseTokens } from '@forge-fr/database';
+
+const kernel = createKernel({
+  plugins: [
+    [
+      createMysqlPlugin(),
+      {
+        url: secret(process.env.MYSQL_URL ?? 'mysql://user:pass@localhost:3306/app'),
+        connectionLimit: 15,
+      },
+    ],
+  ],
+});
+
+await kernel.start();
+const mysql = kernel.container.resolve(DefaultDatabaseTokens.adapter);
+const health = await mysql.ping();
+```
+
+**Neon Serverless HTTP (Edge) (`src/db/neon.ts`)**
+
+```ts
+import { secret } from '@forge-fr/core';
+import { createNeonHttpAdapter } from '@forge-fr/database/edge';
+
+const neon = createNeonHttpAdapter({
+  url: secret(process.env.NEON_DATABASE_URL ?? ''),
+  timeoutMs: 10_000,
+});
+
+await neon.connect();
+
+const { rows } = await neon.client.query<{ id: string; email: string }>(
+  'SELECT id, email FROM users WHERE org_id = $1 LIMIT 25',
+  ['org_1'],
+);
+
+// Atomic HTTP batch transaction (no persistent TCP socket required)
+await neon.transaction(async (tx) => {
+  tx.add('UPDATE accounts SET balance = balance - $1 WHERE id = $2', [500, 'acc_a']);
+  tx.add('UPDATE accounts SET balance = balance + $1 WHERE id = $2', [500, 'acc_b']);
+});
+```
 
 ---
 
@@ -2523,9 +2856,78 @@ const sessions = createSessionManager({
 });
 ```
 
-## OAuth 2.0 PKCE / OIDC & Better Auth support
+## Edge password hashing, OAuth 2.0 PKCE, API keys & Better Auth
 
-@forge-fr/auth also provides createOAuthPkceClient() (with S256 PKCE and state/nonce checks), createApiKeyService(), and mountBetterAuth() / createBetterAuthBridge() if you use Better Auth.
+Beyond Argon2id and JWTs, @forge-fr/auth includes createWebCryptoPasswordHasher() (PBKDF2-SHA256 for Edge runtimes without native Argon2 bindings), S256 OAuth 2.0 PKCE / OIDC helpers (createPkceChallenge, createOAuthState, buildAuthorizationUrl, verifyOAuthCallbackState, verifyOidcIdToken), scoped SHA-256 API keys (createApiKeyManager, createApiKeyAuthStrategy), and first-class Better Auth integration (mountBetterAuth, createBetterAuthStrategy).
+
+**OAuth 2.0 PKCE & Scoped API Keys (`src/auth-oauth-apikey.ts`)**
+
+```ts
+import {
+  buildAuthorizationUrl,
+  createApiKeyAuthStrategy,
+  createApiKeyManager,
+  createMemoryApiKeyStore,
+  createOAuthState,
+  createPkceChallenge,
+  createWebCryptoPasswordHasher,
+} from '@forge-fr/auth';
+
+// 1. Edge-safe password hashing (Cloudflare Workers / Deno Deploy)
+const edgeHasher = createWebCryptoPasswordHasher({ iterations: 310_000 });
+const edgeHash = await edgeHasher.hash('StrongEdgePass!2026');
+
+// 2. OAuth 2.0 S256 PKCE + CSRF state/nonce bundle
+const pkce = await createPkceChallenge();
+const stateBundle = createOAuthState();
+const authUrl = buildAuthorizationUrl({
+  authorizationEndpoint: 'https://accounts.example.com/oauth2/authorize',
+  clientId: 'forge-web',
+  redirectUri: 'https://app.example.com/auth/callback',
+  scope: 'openid profile email',
+  state: stateBundle.state,
+  nonce: stateBundle.nonce,
+  codeChallenge: pkce.codeChallenge,
+});
+
+// 3. Scoped API keys (stored as SHA-256 hashes only)
+const apiKeys = createApiKeyManager({ store: createMemoryApiKeyStore(), prefix: 'fjs_live' });
+const issued = await apiKeys.create({ subject: 'svc-billing', scopes: ['invoices:read'] });
+const apiKeyStrategy = createApiKeyAuthStrategy({ manager: apiKeys });
+```
+
+**Better Auth Integration (`src/better-auth.ts`)**
+
+```ts
+import {
+  createAuthMiddleware,
+  createBetterAuthStrategy,
+  getAuth,
+  mountBetterAuth,
+  requireAuth,
+  type BetterAuthInstanceLike,
+} from '@forge-fr/auth';
+import { createHttpApp } from '@forge-fr/http';
+
+export function registerBetterAuth(betterAuth: BetterAuthInstanceLike) {
+  const app = createHttpApp();
+
+  // Mount Better Auth routes natively under /api/auth/*
+  mountBetterAuth(app, betterAuth, '/api/auth');
+
+  // Map Better Auth sessions into ForgeJS AuthIdentity
+  app.use(createAuthMiddleware({ strategies: [createBetterAuthStrategy(betterAuth)] }));
+
+  app.get('/api/me', requireAuth(), (ctx) => {
+    const identity = getAuth(ctx);
+    return ctx.json({ userId: identity?.subject, roles: identity?.roles ?? [] });
+  });
+
+  return app;
+}
+```
+
+- [API Reference: @forge-fr/auth](/api/auth) — All password hashers, JWT/session/API-key strategies, OAuth2 PKCE, and Better Auth exports.
 
 ---
 
@@ -2630,12 +3032,66 @@ const safePath = resolveConfinedPath('/var/app/uploads', '2026/avatar.png');
 const clean = sanitizeObject({ name: 'alice' });
 ```
 
+## Distributed & sliding-window rate limiting (Redis & PostgreSQL)
+
+In multi-instance deployments, swap the default in-memory limiter for createRedisRateLimitStore() (atomic Lua sliding-window scripts for ioredis / node-redis), createPostgresRateLimitStore() (single-statement INSERT ... ON CONFLICT DO UPDATE with zero Redis dependency), or createSlidingWindowMemoryRateLimitStore() for single-node accuracy.
+
+**Redis Store (Atomic Lua) (`src/rate-limit-redis.ts`)**
+
+```ts
+import {
+  createRateLimitMiddleware,
+  createRedisRateLimitStore,
+  type RedisRateLimitClientLike,
+} from '@forge-fr/security';
+
+export function createClusterRateLimiter(redis: RedisRateLimitClientLike) {
+  const store = createRedisRateLimitStore({
+    client: redis,
+    keyPrefix: 'forge:rl:',
+    algorithm: 'sliding-window',
+  });
+
+  return createRateLimitMiddleware({
+    store,
+    windowMs: 60_000,
+    max: 120,
+    trustProxy: true,
+  });
+}
+```
+
+**PostgreSQL Store (No Redis) (`src/rate-limit-pg.ts`)**
+
+```ts
+import {
+  createPostgresRateLimitStore,
+  createRateLimitMiddleware,
+  type PostgresRateLimitSqlLike,
+} from '@forge-fr/security';
+
+export async function createPgRateLimiter(sql: PostgresRateLimitSqlLike) {
+  const store = createPostgresRateLimitStore({
+    sql,
+    tableName: 'forge_rate_limits',
+    algorithm: 'sliding-window',
+  });
+  await store.ensureSchema();
+
+  return createRateLimitMiddleware({
+    store,
+    windowMs: 60_000,
+    max: 120,
+  });
+}
+```
+
 ## Built-in defaults vs. optional packages vs. your duties
 
 | Layer | Included Controls |
 | --- | --- |
 | Built-in Framework Defaults | 1 MiB body size limit (413), safe route params, JSON prototype key stripping, hidden 5xx details, safe log line breaks, SecretValue masking |
-| Optional @forge-fr/security & @forge-fr/auth | Security headers (CSP/HSTS), strict CORS, CSRF checks, rate limiting, SSRF-safe fetch, Argon2id passwords, strict JWTs, RBAC/ABAC |
+| Optional @forge-fr/security & @forge-fr/auth | Security headers (CSP/HSTS), strict CORS, CSRF checks, memory/Redis/Postgres sliding-window rate limiting, SSRF-safe fetch, Argon2id & WebCrypto PBKDF2, strict JWTs, RBAC/ABAC |
 | Your App & Infrastructure Duties | Calling ownership and tenant checks on every data fetch, HTTPS/TLS, WAF/DDoS protection, secret rotation, and container isolation |
 
 ## Honest security boundaries
@@ -2881,16 +3337,58 @@ await cache.invalidateTag('user:42');
 >
 > createRedisCacheAdapter() uses incremental SCAN batches to clear keys by prefix or tag instead of blocking Redis with KEYS *, and pairs cleanly with createCachePlugin() for automatic shutdown.
 
+## Edge-native caching (Cloudflare KV & Upstash Redis REST)
+
+For Cloudflare Workers, Deno Deploy, or Vercel Edge Functions where TCP Redis sockets are unavailable, @forge-fr/cache ships pure Web Standards adapters for Cloudflare KV (createCloudflareKvCacheAdapter) and Upstash Redis REST (createUpstashRedisCacheAdapter).
+
+**Cloudflare KV (`src/edge-kv-cache.ts`)**
+
+```ts
+import {
+  createCloudflareKvCacheAdapter,
+  type CloudflareKvNamespaceLike,
+} from '@forge-fr/cache';
+
+export function buildKvCache(namespace: CloudflareKvNamespaceLike) {
+  return createCloudflareKvCacheAdapter({
+    namespace,
+    keyPrefix: 'notes:',
+    defaultTtlMs: 30_000,
+  });
+}
+
+// Identical getOrSet(), set(), delete(), clear() API at the Edge:
+// const notes = await cache.getOrSet('list', () => queryD1Notes(), { ttlMs: 30_000 });
+```
+
+**Upstash Redis REST (`src/upstash-cache.ts`)**
+
+```ts
+import { secret } from '@forge-fr/core';
+import { createUpstashRedisCacheAdapter } from '@forge-fr/cache';
+
+const cache = createUpstashRedisCacheAdapter({
+  url: process.env.UPSTASH_REDIS_REST_URL ?? 'https://example.upstash.io',
+  token: secret(process.env.UPSTASH_REDIS_REST_TOKEN ?? ''),
+  keyPrefix: 'api:',
+  timeoutMs: 8_000,
+});
+
+await cache.set('feature:flags', { aiStreaming: true }, { ttlMs: 60_000 });
+```
+
+- [Example: Cloudflare Workers + D1 + KV Cache + R2](https://github.com/forge-fr/forgejs/tree/main/examples/cloudflare-workers-d1-drizzle) — Complete Cloudflare Worker starter using createCloudflareKvCacheAdapter() with D1 read-through caching.
+
 ---
 
 # Queues & Background Jobs
 
-> Run background jobs with Memory, Redis, or PostgreSQL drivers, automatic retries, dead-letter replay, and clean worker shutdown.
+> Run background jobs, cron schedules with distributed locks, transactional outbox relays, and durable event bridges via @forge-fr/queue.
 
 - **Section**: Advanced Features
 - **Packages**: @forge-fr/queue
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-12-03
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/advanced/queues
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/advanced/queues.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/infrastructure-and-cli.md
@@ -2930,7 +3428,105 @@ await worker.stop({ timeoutMs: 5_000 });
 
 - Failed jobs automatically retry with increasing delays up to maxAttempts, then move to the Dead-Letter Queue.
 - Inspect or re-run failed jobs anytime with adapter.listDeadLetters() and adapter.replayDeadLetter(id).
-- Note: ForgeJS includes background job queues, not a built-in cron scheduler.
+- Need recurring jobs or atomic DB-to-queue publishing? Use createJobScheduler(), createTransactionalOutbox(), and createDurableEventBridge() directly inside @forge-fr/queue.
+
+- [Example: Bun + PostgreSQL + Queue Worker](https://github.com/forge-fr/forgejs/tree/main/examples/bun-postgres-queue-worker) — Deployable Bun API and standalone background worker using createPostgresQueueAdapter() + @forge-fr/mail.
+
+## Cron Scheduler, Transactional Outbox & Durable Event Bridge
+
+@forge-fr/queue includes three production reliability primitives out of the box: a 5/6-field cron scheduler with IANA timezones and distributed Redis/PostgreSQL lease locks, an atomic Transactional Outbox with SKIP LOCKED relay, and a Durable Event Bridge that persists @forge-fr/core EventDispatcher events into retriable queue jobs.
+
+**Cron Job Scheduler (`src/scheduler.ts`)**
+
+```ts
+import {
+  createJobScheduler,
+  createPostgresQueueAdapter,
+  createPostgresSchedulerLockAdapter,
+  type PostgresQueueSqlLike,
+} from '@forge-fr/queue';
+
+export async function startBillingScheduler(sql: PostgresQueueSqlLike) {
+  const queue = createPostgresQueueAdapter(sql);
+  const lockAdapter = createPostgresSchedulerLockAdapter(sql);
+  await queue.ensureSchema();
+  await lockAdapter.ensureSchema();
+
+  const scheduler = createJobScheduler({
+    queue,
+    lockAdapter,
+    schedules: [
+      {
+        id: 'daily-billing-rollup',
+        jobName: 'billing.rollup',
+        cron: '0 2 * * *',
+        timezone: 'Asia/Jakarta',
+        payload: ({ scheduledAt }) => ({ runAt: new Date(scheduledAt).toISOString() }),
+      },
+    ],
+  });
+
+  scheduler.start();
+  return scheduler;
+}
+```
+
+**Transactional Outbox (`src/outbox.ts`)**
+
+```ts
+import {
+  createPostgresQueueAdapter,
+  createTransactionalOutbox,
+  type PostgresQueueSqlLike,
+} from '@forge-fr/queue';
+
+export async function setupOutbox(sql: PostgresQueueSqlLike) {
+  const queue = createPostgresQueueAdapter(sql);
+  const outbox = createTransactionalOutbox({
+    sql,
+    queue,
+    batchSize: 50,
+    pollIntervalMs: 100,
+  });
+
+  await outbox.ensureSchema();
+  outbox.startRelay();
+
+  // Stage an outbox record inside the same DB transaction as your business write:
+  // await outbox.enqueue('order.created', { orderId: 'ord_42' }, { tx });
+  return outbox;
+}
+```
+
+**Durable Event Bridge (`src/durable-events.ts`)**
+
+```ts
+import { createEventDispatcher } from '@forge-fr/core';
+import { createDurableEventBridge, createMemoryQueueAdapter } from '@forge-fr/queue';
+
+interface BillingEvents {
+  'invoice.paid': { invoiceId: string; email: string };
+}
+
+const events = createEventDispatcher<BillingEvents>();
+const queue = createMemoryQueueAdapter();
+
+const bridge = createDurableEventBridge({ queue, events });
+
+bridge.on(
+  'invoice.paid',
+  async (payload, ctx) => {
+    console.info('Sending durable receipt for', payload.invoiceId, 'attempt', ctx.attempt);
+  },
+  { idempotencyKey: ({ invoiceId }) => `receipt:${invoiceId}` },
+);
+
+const worker = bridge.createWorker({ concurrency: 4 });
+worker.start();
+
+// Emitting an in-process domain event automatically enqueues a durable job
+await events.emit('invoice.paid', { invoiceId: 'inv_204', email: 'ada@example.com' });
+```
 
 ---
 
@@ -3020,16 +3616,42 @@ const stored = await storage.put('avatars/u1.png', pngHeader, { contentType: 'im
 assert.equal(stored.key, 'avatars/u1.png');
 ```
 
+## Cloudflare R2 native binding (@forge-fr/storage/edge)
+
+Inside Cloudflare Workers, import createR2StorageAdapter() from the pure WinterCG @forge-fr/storage/edge subpath to read, write, list, and delete objects directly on your native env.ASSETS R2Bucket binding with zero AWS SDK overhead and full path-traversal protection.
+
+**File: `src/r2-storage.ts`**
+
+```ts
+import { createR2StorageAdapter, type R2BucketLike } from '@forge-fr/storage/edge';
+
+export async function saveAttachmentToR2(
+  bucket: R2BucketLike,
+  filename: string,
+  bytes: Uint8Array,
+  contentType: string,
+) {
+  const storage = createR2StorageAdapter({
+    bucket,
+    keyPrefix: 'uploads/',
+  });
+
+  return storage.put(filename, bytes, { contentType });
+}
+```
+
+- [Example: Cloudflare Workers + D1 + KV + R2](https://github.com/forge-fr/forgejs/tree/main/examples/cloudflare-workers-d1-drizzle) — Runnable Cloudflare Worker uploading attachments to R2 via createR2StorageAdapter().
+
 ---
 
 # WebSockets & Server-Sent Events
 
-> Add real-time WebSockets (app.ws()) with pre-upgrade authentication and Origin checks, plus Server-Sent Events streaming.
+> Add real-time WebSockets (app.ws()), Server-Sent Events, and horizontally scaled multi-node rooms with Redis Streams, PostgreSQL, NATS, and Durable Objects.
 
 - **Section**: Advanced Features
 - **Packages**: @forge-fr/http, @forge-fr/node, @forge-fr/bun, @forge-fr/edge
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-12-03
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/advanced/realtime
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/advanced/realtime.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/http-and-validation.md
@@ -3070,6 +3692,136 @@ app.get('/events', () =>
     stream.close();
   }),
 );
+```
+
+## Horizontal scaling across nodes (@forge-fr/http/realtime)
+
+When running multiple Node.js, Bun, or Edge instances behind a load balancer, createRealtimeHub() coordinates room broadcasts, global announcements, and distributed cluster presence across nodes via pluggable pub/sub adapters and presence stores.
+
+| Adapter / Store | Factory (@forge-fr/http/realtime) | Best For |
+| --- | --- | --- |
+| Redis Streams Pub/Sub | createRedisStreamsRealtimePubSubAdapter() | Durable cross-node fanout surviving rolling deploys |
+| PostgreSQL LISTEN/NOTIFY | createPostgresRealtimePubSubAdapter() | Multi-node clusters without deploying Redis |
+| NATS Core Pub/Sub | createNatsRealtimePubSubAdapter() | Ultra-low-latency multi-region messaging |
+| BroadcastChannel | createBroadcastChannelRealtimePubSubAdapter() | Same-host multi-worker threads & local clustering |
+| Cloudflare Durable Objects | createDurableObjectRoomHandler() / PubSubAdapter | Edge WebSocket hibernation rooms at global scale |
+| Cluster Presence Stores | createRedisRealtimePresenceStore() / createKvRealtimePresenceStore() | Shared room member rosters with TTL heartbeats |
+
+**Redis Streams + Cluster Presence (`src/realtime-cluster.ts`)**
+
+```ts
+import { createHttpApp } from '@forge-fr/http';
+import {
+  createRealtimeHub,
+  createRedisRealtimePresenceStore,
+  createRedisStreamsRealtimePubSubAdapter,
+} from '@forge-fr/http/realtime';
+
+// Pass any ioredis / Redis-compatible client
+export function createClusteredChat(redis: any) {
+  const hub = createRealtimeHub({
+    nodeId: process.env.HOSTNAME ?? 'node-1',
+    pubSub: createRedisStreamsRealtimePubSubAdapter({
+      client: redis,
+      streamPrefix: 'chat:stream:',
+      maxStreamLength: 2_000,
+    }),
+    presenceStore: createRedisRealtimePresenceStore({ client: redis }),
+  });
+
+  const app = createHttpApp();
+
+  app.get('/api/rooms/:room/events', (ctx) =>
+    hub.subscribeSse(ctx, {
+      rooms: ctx.params['room'] ?? 'lobby',
+      metadata: { user: String(ctx.query['user'] ?? 'guest'), nodeId: hub.nodeId },
+    }),
+  );
+
+  app.post('/api/rooms/:room/messages', async (ctx) => {
+    const body = await ctx.readJson<{ sender: string; text: string }>();
+    await hub.broadcast(ctx.params['room'] ?? 'lobby', body, { event: 'chat.message' });
+    return ctx.json({ ok: true }, { status: 202 });
+  });
+
+  app.get('/api/rooms/:room/presence', async (ctx) => {
+    const members = await hub.getClusterPresence(ctx.params['room'] ?? 'lobby');
+    return ctx.json({ count: members.length, members });
+  });
+
+  return { app, hub };
+}
+```
+
+**Cloudflare Durable Object Room (`src/durable-object.ts`)**
+
+```ts
+import {
+  createDurableObjectRoomHandler,
+  type DurableObjectRoomHandler,
+  type DurableObjectRoomMemberAttachment,
+  type DurableObjectStateLike,
+  type DurableObjectWebSocketLike,
+} from '@forge-fr/http/realtime';
+
+export class ChatRoomDurableObject {
+  private readonly handler: DurableObjectRoomHandler;
+
+  public constructor(state: DurableObjectStateLike, env: { ROOM_SHARED_SECRET?: string }) {
+    this.handler = createDurableObjectRoomHandler({
+      state,
+      ...(env.ROOM_SHARED_SECRET ? { authSecret: env.ROOM_SHARED_SECRET } : {}),
+    });
+  }
+
+  public acceptSocket(ws: DurableObjectWebSocketLike, attachment: DurableObjectRoomMemberAttachment) {
+    this.handler.acceptSocket(ws, attachment);
+  }
+
+  public fetch(request: Request): Promise<Response> {
+    return this.handler.fetch(request);
+  }
+
+  public webSocketClose(ws: DurableObjectWebSocketLike): void {
+    this.handler.removeSocket(ws);
+  }
+}
+```
+
+- [Example: Horizontally Scaled Realtime Chat Cluster](https://github.com/forge-fr/forgejs/tree/main/examples/realtime-chat-cluster) — Multi-node SSE + presence cluster starter with Redis Streams / PostgreSQL / NATS and Durable Object room handler.
+
+## SSE reconnect replay with Last-Event-ID
+
+Use createSseEventBuffer() together with extractLastEventId(ctx) so browser EventSource clients that briefly drop offline automatically receive missed events in order on reconnect.
+
+**File: `src/sse-replay.ts`**
+
+```ts
+import {
+  createHttpApp,
+  createSseEventBuffer,
+  createSseResponse,
+  extractLastEventId,
+} from '@forge-fr/http';
+
+const app = createHttpApp();
+const buffer = createSseEventBuffer<{ status: string }>({
+  maxEvents: 256,
+  ttlMs: 5 * 60_000,
+});
+
+// Record events as your service produces them
+buffer.append({ event: 'deploy', data: { status: 'building' } });
+buffer.append({ event: 'deploy', data: { status: 'live' } });
+
+app.get('/api/deployments/stream', (ctx) => {
+  const lastEventId = extractLastEventId(ctx);
+  return createSseResponse(async (stream) => {
+    // Replays only events strictly newer than the client's Last-Event-ID
+    buffer.replayTo(stream, lastEventId);
+    stream.close();
+  });
+});
 ```
 
 ---
@@ -3115,9 +3867,372 @@ app.use(createCorrelationIdMiddleware());
 registerHealthRoutes(app, { registry: app.kernel.health });
 ```
 
-## OpenTelemetry tracing & metrics
+## OpenTelemetry tracing & HTTP metrics
 
-Add createObservabilityPlugin() or createTelemetryMiddleware() to export OpenTelemetry traces and HTTP latency metrics without tying your business logic to a specific monitoring vendor.
+Add createObservabilityPlugin() or createOtelHttpMiddleware() with createOtelInstrumentation() to export OpenTelemetry spans, active-request gauges, and HTTP latency histograms without coupling your handlers to a specific monitoring vendor.
+
+**File: `src/otel.ts`**
+
+```ts
+import { createHttpApp } from '@forge-fr/http';
+import {
+  createCorrelationIdMiddleware,
+  createOtelHttpMiddleware,
+  createOtelInstrumentation,
+} from '@forge-fr/logger';
+
+const instrumentation = createOtelInstrumentation({
+  serviceName: 'forge-billing-api',
+  serviceVersion: '1.0.0',
+});
+
+const app = createHttpApp();
+app.use(createCorrelationIdMiddleware());
+app.use(
+  createOtelHttpMiddleware({
+    instrumentation,
+    ignorePaths: ['/health/live', '/health/ready'],
+    exposeTraceIdHeader: true,
+  }),
+);
+```
+
+## Edge structured logging (@forge-fr/logger/edge)
+
+For Cloudflare Workers, Deno Deploy, or Vercel Edge where Pino native streams are unnecessary, import createEdgeLogger() or createEdgeObservabilityPlugin() from @forge-fr/logger/edge. It applies the exact same SecretValue redaction, inline credential masking, and log-injection protection with zero Node.js dependencies.
+
+**File: `src/edge-logger.ts`**
+
+```ts
+import { createEdgeLogger } from '@forge-fr/logger/edge';
+
+const logger = createEdgeLogger({
+  base: { service: 'forge-d1-worker', env: 'production' },
+});
+
+logger.info('note.created', {
+  noteId: 'note_42',
+  // Credentials in URLs or tokens are automatically redacted
+  endpoint: 'https://user:secret@edge.internal/sync',
+});
+```
+
+- [Example: Cloudflare Workers + Edge Logger](https://github.com/forge-fr/forgejs/tree/main/examples/cloudflare-workers-d1-drizzle) — Deployable Worker using createEdgeLogger() from @forge-fr/logger/edge alongside D1, KV, and R2.
+- [API Reference: @forge-fr/logger](/api/logger) — Full export catalog for Pino, Edge logger, redaction helpers, OpenTelemetry, and health probes.
+
+---
+
+# Webhooks & Signing
+
+> Verify Stripe, GitHub, and Standard Webhooks signatures with replay protection, idempotency stores, and SSRF-safe outbound retries.
+
+- **Section**: Advanced Features
+- **Packages**: @forge-fr/webhooks, @forge-fr/http
+- **Version**: v1.0.0
+- **Updated**: 2026-12-03
+- **HTML URL**: https://github.com/forge-fr/forgejs/docs/advanced/webhooks
+- **Markdown URL**: https://github.com/forge-fr/forgejs/docs/advanced/webhooks.md
+- **Source**: https://github.com/forge-fr/forgejs/blob/main/packages/webhooks/src/index.ts
+
+## Verify inbound webhooks with constant-time HMAC & idempotency
+
+@forge-fr/webhooks is a zero-dependency Web Crypto package supporting Stripe (Stripe-Signature), GitHub (X-Hub-Signature-256), Standard Webhooks v1 (Svix/Clerk/Resend), and custom HMAC schemes — with constant-time signature checks, timestamp tolerance windows, and pluggable idempotency deduplication.
+
+**File: `src/webhooks/billing.ts`**
+
+```ts
+import { createKernel } from '@forge-fr/core';
+import { createHttpApp } from '@forge-fr/http';
+import {
+  WebhookTokens,
+  createMemoryWebhookIdempotencyStore,
+  createWebhookHandler,
+  createWebhooksPlugin,
+} from '@forge-fr/webhooks';
+
+interface InvoicePaidEvent {
+  readonly type: 'invoice.paid';
+  readonly invoiceId: string;
+  readonly customerEmail: string;
+}
+
+const kernel = createKernel({
+  plugins: [
+    createWebhooksPlugin({
+      idempotencyStore: createMemoryWebhookIdempotencyStore(),
+    }),
+  ],
+});
+await kernel.start();
+
+const store = kernel.container.resolve(WebhookTokens.idempotencyStore);
+const app = createHttpApp();
+
+const billingWebhook = createWebhookHandler<{ 'invoice.paid': InvoicePaidEvent }>({
+  // Switch provider to 'stripe' | 'github' | 'standard' | 'hmac'
+  verifier: { provider: 'standard', secret: process.env.WEBHOOK_SECRET ?? '' },
+  idempotencyStore: store,
+}).on('invoice.paid', async (event) => {
+  console.info('Mark invoice paid:', event.payload.invoiceId);
+});
+
+app.post('/webhooks/billing', billingWebhook.toRouteHandler());
+```
+
+- [Example: Production SaaS Billing (Webhooks + Mail)](https://github.com/forge-fr/forgejs/tree/main/examples/production-saas-webhooks-mail) — End-to-end starter verifying Standard Webhooks with idempotency and sending receipt emails via @forge-fr/mail.
+- [API Reference: @forge-fr/webhooks](/api/webhooks) — Full export catalog including Stripe/GitHub/Standard verifiers and dispatcher options.
+
+## Sign and deliver outbound webhooks with exponential backoff
+
+Use createWebhookDispatcher() to send signed Standard Webhooks or HMAC payloads to customer endpoints. Private/loopback IP ranges and non-HTTPS URLs are blocked by default to prevent SSRF attacks, and exhausted retries route straight to your onDeadLetter hook.
+
+**File: `src/webhooks/dispatcher.ts`**
+
+```ts
+import { createWebhookDispatcher } from '@forge-fr/webhooks';
+
+const dispatcher = createWebhookDispatcher({
+  maxAttempts: 4,
+  initialDelayMs: 500,
+  timeoutMs: 10_000,
+  onDeadLetter: async (record) => {
+    console.error('Webhook moved to DLQ:', record.id, record.url, record.lastError);
+  },
+});
+
+const receipt = await dispatcher.send(
+  {
+    url: 'https://hooks.customer.example/forge',
+    secret: process.env.CUSTOMER_WEBHOOK_SECRET ?? '',
+    signingFormat: 'standard',
+  },
+  {
+    event: 'invoice.paid',
+    data: { invoiceId: 'inv_204', amountCents: 4900 },
+  },
+);
+```
+
+---
+
+# Transactional Mail
+
+> Send XSS-safe transactional emails via Resend, Postmark, SendGrid, or Mailgun with automatic provider failover using @forge-fr/mail.
+
+- **Section**: Advanced Features
+- **Packages**: @forge-fr/mail, @forge-fr/core
+- **Version**: v1.0.0
+- **Updated**: 2026-12-03
+- **HTML URL**: https://github.com/forge-fr/forgejs/docs/advanced/mail
+- **Markdown URL**: https://github.com/forge-fr/forgejs/docs/advanced/mail.md
+- **Source**: https://github.com/forge-fr/forgejs/blob/main/packages/mail/src/index.ts
+
+## Typed HTML templates & multi-provider failover
+
+@forge-fr/mail runs on pure Web Fetch across Node.js, Bun, and Edge workers with zero provider SDK bloat. Build typed templates with defineMailTemplate() and renderTransactionalLayout() (with built-in escapeHtml and safeUrl XSS/CRLF guards), and chain providers with createFallbackMailTransport().
+
+**Template (`src/mail/templates.ts`)**
+
+```ts
+import { defineMailTemplate, renderTransactionalLayout } from '@forge-fr/mail';
+
+export interface InvoiceReceiptProps {
+  readonly customerName: string;
+  readonly invoiceId: string;
+  readonly amountFormatted: string;
+  readonly receiptUrl: string;
+}
+
+export const invoicePaidTemplate = defineMailTemplate<InvoiceReceiptProps>({
+  name: 'invoice-paid',
+  subject: ({ invoiceId }) => `Payment receipt for invoice ${invoiceId}`,
+  html: ({ customerName, invoiceId, amountFormatted, receiptUrl }, { escapeHtml, safeUrl }) =>
+    renderTransactionalLayout({
+      brandName: 'ForgeJS Billing',
+      heading: `Thanks for your payment, ${customerName}`,
+      previewText: `Invoice ${invoiceId} (${amountFormatted}) is paid.`,
+      bodyHtml: `<p>Received <strong>${escapeHtml(amountFormatted)}</strong> for invoice <code>${escapeHtml(invoiceId)}</code>.</p>`,
+      cta: { label: 'View Receipt', url: safeUrl(receiptUrl) },
+      footerText: 'Sent via @forge-fr/mail.',
+    }),
+});
+```
+
+**Plugin + Failover (`src/mail/plugin.ts`)**
+
+```ts
+import { createKernel } from '@forge-fr/core';
+import {
+  MailTokens,
+  createFallbackMailTransport,
+  createMailPlugin,
+  createPostmarkMailTransport,
+  createResendMailTransport,
+} from '@forge-fr/mail';
+import { invoicePaidTemplate } from './templates.js';
+
+const transport = createFallbackMailTransport({
+  transports: [
+    createResendMailTransport({ apiKey: process.env.RESEND_API_KEY ?? '' }),
+    createPostmarkMailTransport({ serverToken: process.env.POSTMARK_SERVER_TOKEN ?? '' }),
+  ],
+  onFailover: (_err, failed, next) => {
+    console.warn(`Mail transport ${failed} failed; failing over to ${next}`);
+  },
+});
+
+const kernel = createKernel({
+  plugins: [
+    createMailPlugin({
+      transport,
+      defaultFrom: 'ForgeJS Billing <billing@forgejs.dev>',
+    }),
+  ],
+});
+await kernel.start();
+
+const mailer = kernel.container.resolve(MailTokens.mailer);
+await mailer.sendTemplate({
+  to: 'ada@example.com',
+  template: invoicePaidTemplate,
+  props: {
+    customerName: 'Ada Lovelace',
+    invoiceId: 'inv_204',
+    amountFormatted: '$49.00',
+    receiptUrl: 'https://billing.example.com/receipts/inv_204',
+  },
+  idempotencyKey: 'invoice-inv_204',
+});
+```
+
+- [Example: Production SaaS Webhooks + Mail](https://github.com/forge-fr/forgejs/tree/main/examples/production-saas-webhooks-mail) — SaaS billing starter wiring createMailPlugin(), defineMailTemplate(), and Resend/Postmark failover.
+- [Example: Bun + PostgreSQL + Queue Worker](https://github.com/forge-fr/forgejs/tree/main/examples/bun-postgres-queue-worker) — Async welcome email delivery offloaded to a PostgreSQL background queue worker.
+
+## Built-in mail transports
+
+| Transport Factory | Provider / Use Case |
+| --- | --- |
+| createResendMailTransport({ apiKey }) | Resend REST API with native idempotency-key support |
+| createPostmarkMailTransport({ serverToken }) | Postmark transactional outbound & message streams |
+| createSendGridMailTransport({ apiKey }) | Twilio SendGrid v3 Mail Send API |
+| createMailgunMailTransport({ apiKey, domain, region }) | Mailgun US/EU multipart API with attachments |
+| createFallbackMailTransport({ transports }) | Automatic multi-provider failover chain |
+| createMemoryMailTransport() / createConsoleMailTransport() | Deterministic test assertions & local development |
+
+---
+
+# AI & LLM Streaming
+
+> Stream normalized OpenAI, Anthropic, and Gemini SSE responses, run multi-step tool loops, and validate structured JSON via @forge-fr/ai.
+
+- **Section**: Advanced Features
+- **Packages**: @forge-fr/ai, @forge-fr/http, @forge-fr/client
+- **Version**: v1.0.0
+- **Updated**: 2026-12-03
+- **HTML URL**: https://github.com/forge-fr/forgejs/docs/advanced/ai-streaming
+- **Markdown URL**: https://github.com/forge-fr/forgejs/docs/advanced/ai-streaming.md
+- **Source**: https://github.com/forge-fr/forgejs/blob/main/packages/ai/src/index.ts
+
+## Normalize OpenAI, Anthropic & Gemini SSE streams
+
+@forge-fr/ai provides zero-dependency Web Streams parsers (parseOpenAiSseStream, parseAnthropicSseStream, parseGeminiSseStream) that turn vendor-specific SSE chunks into a single normalized AsyncGenerator<AiStreamEvent>, plus response writers for Forge SSE, AI Data Stream v1, plain text, and OpenAI-compatible /v1/chat/completions proxies.
+
+**Stream Route (Gemini / OpenAI / Anthropic) (`src/routes/ai.ts`)**
+
+```ts
+import {
+  createAiDataStreamResponse,
+  createAiSseStreamResponse,
+  createOpenAiCompatibleSseResponse,
+  parseGeminiSseStream,
+} from '@forge-fr/ai';
+import { createHttpApp } from '@forge-fr/http';
+import { validatedHandler } from '@forge-fr/validation';
+import { z } from 'zod';
+
+const app = createHttpApp();
+
+app.post(
+  '/api/ai/stream',
+  validatedHandler({ body: z.object({ prompt: z.string().min(1) }) }, async (ctx, { body }) => {
+    const upstream = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-goog-api-key': process.env.GEMINI_API_KEY ?? '',
+        },
+        body: JSON.stringify({ contents: [{ parts: [{ text: body.prompt }] }] }),
+        signal: ctx.request.signal,
+      },
+    );
+
+    // Swap with parseOpenAiSseStream(upstream) or parseAnthropicSseStream(upstream)
+    const events = parseGeminiSseStream(upstream);
+
+    // Emit SSE, AI Data Stream v1, or OpenAI-compatible SSE:
+    return createAiSseStreamResponse(events, {
+      signal: ctx.request.signal,
+      heartbeatMs: 15_000,
+    });
+  }),
+);
+```
+
+**Tool Loop & Structured JSON (`src/ai/tools.ts`)**
+
+```ts
+import {
+  collectStructuredJson,
+  createAiDataStreamResponse,
+  runAiToolLoop,
+  type AiStreamEvent,
+} from '@forge-fr/ai';
+import { z } from 'zod';
+
+// 1. Bounded multi-step server-side tool loop
+export function createAssistantStream(prompt: string, signal?: AbortSignal) {
+  const loop = runAiToolLoop({
+    maxSteps: 4,
+    signal,
+    tools: {
+      lookup_order: {
+        validateArgs: z.object({ orderId: z.string() }),
+        execute: async ({ orderId }) => ({ orderId, status: 'shipped' }),
+      },
+    },
+    generate: ({ step, previousToolResults }): AsyncIterable<AiStreamEvent> | Iterable<AiStreamEvent> => {
+      if (step === 1) {
+        return [
+          { type: 'tool-call', toolCall: { id: 'tc_1', name: 'lookup_order', args: { orderId: 'ord_42' } } },
+          { type: 'finish', finishReason: 'tool-calls' },
+        ];
+      }
+      return [
+        { type: 'text-delta', text: `Order status: ${JSON.stringify(previousToolResults[0]?.result)}` },
+        { type: 'finish', finishReason: 'stop' },
+      ];
+    },
+  });
+
+  return createAiDataStreamResponse(loop, { signal });
+}
+
+// 2. Extract and validate structured JSON with Standard Schema v1 (Zod/Valibot/ArkType)
+export async function parseSummary(events: AsyncIterable<AiStreamEvent>) {
+  const schema = z.object({ sentiment: z.enum(['positive', 'neutral', 'negative']), score: z.number() });
+  const { object, summary } = await collectStructuredJson(events, schema);
+  return { object, usage: summary.usage };
+}
+```
+
+- [Example: AI Streaming + Type-Safe RPC Fullstack](https://github.com/forge-fr/forgejs/tree/main/examples/ai-streaming-rpc-fullstack) — Runnable fullstack starter with SSE, AI Data Stream v1, OpenAI-compatible proxy, tool loops, and typed RPC client.
+- [API Reference: @forge-fr/ai](/api/ai) — All exports for createAiPlugin, SSE parsers, stream response writers, and tool loops.
+
+## Register lifecycle defaults with createAiPlugin()
+
+Register createAiPlugin() on your ApplicationKernel to share default heartbeat intervals, max tool-call steps, and telemetry hooks (onStart, onFinish, onError) via AiTokens.streamDefaults across all AI routes.
 
 ---
 
@@ -3288,6 +4403,59 @@ attachProcessShutdown(server, {
     await kernel.shutdown();
   },
 });
+```
+
+- [Example: Node.js Multi-Stage Docker API](https://github.com/forge-fr/forgejs/tree/main/examples/node-docker-api) — Production-hardened Node.js 22 API with non-root multi-stage Dockerfile, compose, and OpenAPI.
+- [Browse All 6 Deploy-Ready Starters](/docs/deployment/starter-templates) — Docker, Cloudflare Workers D1, Bun Queue Worker, Realtime Cluster, SaaS Billing, and AI RPC.
+
+---
+
+# Deploy-Ready Starters
+
+> Explore six runnable ForgeJS starter repositories for Docker, Cloudflare Workers D1, Bun workers, Realtime clusters, SaaS billing, and AI.
+
+- **Section**: Testing & Production
+- **Packages**: @forge-fr/http, @forge-fr/node, @forge-fr/bun, @forge-fr/edge
+- **Version**: v1.0.0
+- **Updated**: 2026-12-03
+- **HTML URL**: https://github.com/forge-fr/forgejs/docs/deployment/starter-templates
+- **Markdown URL**: https://github.com/forge-fr/forgejs/docs/deployment/starter-templates.md
+- **Source**: https://github.com/forge-fr/forgejs/blob/main/examples/README.md
+
+## Six production-ready examples in examples/
+
+Every starter inside the ForgeJS repository is a self-contained TypeScript project with deployment configs (multi-stage Dockerfile, docker-compose.yml, wrangler.toml), health probes, and automated integration tests verified in CI.
+
+| Starter Directory | Runtime & Deployment | Key ForgeJS Packages |
+| --- | --- | --- |
+| examples/node-docker-api | Node.js 22 LTS · Multi-stage Dockerfile | @forge-fr/http, @forge-fr/node, @forge-fr/security, @forge-fr/openapi, @forge-fr/logger |
+| examples/cloudflare-workers-d1-drizzle | Cloudflare Workers · wrangler.toml | @forge-fr/edge, @forge-fr/database/edge (D1), @forge-fr/drizzle, @forge-fr/cache (KV), @forge-fr/storage/edge (R2) |
+| examples/bun-postgres-queue-worker | Bun 1.4+ · Docker + PostgreSQL 16 | @forge-fr/bun, @forge-fr/database, @forge-fr/queue, @forge-fr/mail |
+| examples/realtime-chat-cluster | Node.js / Cloudflare Durable Objects | @forge-fr/http/realtime (Redis Streams / PG / NATS / DO), @forge-fr/node |
+| examples/production-saas-webhooks-mail | Node.js 22 LTS · Multi-stage Dockerfile | @forge-fr/webhooks, @forge-fr/mail, @forge-fr/core, @forge-fr/security |
+| examples/ai-streaming-rpc-fullstack | Node.js 22 / Cloudflare Workers | @forge-fr/ai, @forge-fr/client, @forge-fr/http, @forge-fr/validation |
+
+## Explore each starter on GitHub
+
+Jump straight to the source code, deployment files, and README for any starter template in the official repository:
+
+- [examples/node-docker-api](https://github.com/forge-fr/forgejs/tree/main/examples/node-docker-api) — Hardened Node.js 22 LTS REST API with multi-stage non-root Dockerfile, OpenAPI 3.1, and graceful shutdown.
+- [examples/cloudflare-workers-d1-drizzle](https://github.com/forge-fr/forgejs/tree/main/examples/cloudflare-workers-d1-drizzle) — Zero-Node Edge Worker using D1 + Drizzle, Cloudflare KV cache, R2 object storage, and Edge logger.
+- [examples/bun-postgres-queue-worker](https://github.com/forge-fr/forgejs/tree/main/examples/bun-postgres-queue-worker) — Bun HTTP API + PostgreSQL SKIP LOCKED background worker dispatching transactional mail.
+- [examples/realtime-chat-cluster](https://github.com/forge-fr/forgejs/tree/main/examples/realtime-chat-cluster) — Horizontally scaled SSE + cluster presence rooms with Redis Streams, PG/NATS, and Durable Object handler.
+- [examples/production-saas-webhooks-mail](https://github.com/forge-fr/forgejs/tree/main/examples/production-saas-webhooks-mail) — SaaS billing backend verifying Standard Webhooks with idempotency and sending receipt emails.
+- [examples/ai-streaming-rpc-fullstack](https://github.com/forge-fr/forgejs/tree/main/examples/ai-streaming-rpc-fullstack) — End-to-end typed @forge-fr/client RPC + @forge-fr/ai SSE, Data Stream v1, OpenAI proxy, and tool loops.
+
+## Run & verify starter tests locally
+
+**File: `terminal`**
+
+```bash
+git clone https://github.com/forge-fr/forgejs.git
+cd forgejs && npm install
+
+# Run automated integration tests across all 6 starters
+npx vitest run tests/examples/starters.test.ts
 ```
 
 ---

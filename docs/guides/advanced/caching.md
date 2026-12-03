@@ -44,3 +44,45 @@ await cache.invalidateTag('user:42');
 > **NOTE: No Blocking KEYS * Commands**
 >
 > createRedisCacheAdapter() uses incremental SCAN batches to clear keys by prefix or tag instead of blocking Redis with KEYS *, and pairs cleanly with createCachePlugin() for automatic shutdown.
+
+## Edge-native caching (Cloudflare KV & Upstash Redis REST)
+
+For Cloudflare Workers, Deno Deploy, or Vercel Edge Functions where TCP Redis sockets are unavailable, @forge-fr/cache ships pure Web Standards adapters for Cloudflare KV (createCloudflareKvCacheAdapter) and Upstash Redis REST (createUpstashRedisCacheAdapter).
+
+**Cloudflare KV (`src/edge-kv-cache.ts`)**
+
+```ts
+import {
+  createCloudflareKvCacheAdapter,
+  type CloudflareKvNamespaceLike,
+} from '@forge-fr/cache';
+
+export function buildKvCache(namespace: CloudflareKvNamespaceLike) {
+  return createCloudflareKvCacheAdapter({
+    namespace,
+    keyPrefix: 'notes:',
+    defaultTtlMs: 30_000,
+  });
+}
+
+// Identical getOrSet(), set(), delete(), clear() API at the Edge:
+// const notes = await cache.getOrSet('list', () => queryD1Notes(), { ttlMs: 30_000 });
+```
+
+**Upstash Redis REST (`src/upstash-cache.ts`)**
+
+```ts
+import { secret } from '@forge-fr/core';
+import { createUpstashRedisCacheAdapter } from '@forge-fr/cache';
+
+const cache = createUpstashRedisCacheAdapter({
+  url: process.env.UPSTASH_REDIS_REST_URL ?? 'https://example.upstash.io',
+  token: secret(process.env.UPSTASH_REDIS_REST_TOKEN ?? ''),
+  keyPrefix: 'api:',
+  timeoutMs: 8_000,
+});
+
+await cache.set('feature:flags', { aiStreaming: true }, { ttlMs: 60_000 });
+```
+
+- [Example: Cloudflare Workers + D1 + KV Cache + R2](https://github.com/forge-fr/forgejs/tree/main/examples/cloudflare-workers-d1-drizzle) — Complete Cloudflare Worker starter using createCloudflareKvCacheAdapter() with D1 read-through caching.

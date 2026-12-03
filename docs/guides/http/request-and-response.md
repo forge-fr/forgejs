@@ -39,3 +39,61 @@ app.get('/catalog', (ctx) =>
   ctx.json({ items: ['core', 'http', 'edge'], generatedAt: new Date().toISOString() }),
 );
 ```
+
+## Streaming multipart uploads & magic-byte checks
+
+Process large file uploads without buffering the entire request in RAM using readMultipartStream(ctx.request) on any runtime (Node.js, Bun, or Edge), or parseNodeMultipart(req) for Node.js/Express streams. Pair with sanitizeUploadFilename() and verifyUploadMagicBytes() to prevent forged MIME types and directory traversal.
+
+**Web Streams (Node / Bun / Edge) (`src/routes/upload.ts`)**
+
+```ts
+import {
+  createHttpApp,
+  readMultipartStream,
+  sanitizeUploadFilename,
+  verifyUploadMagicBytes,
+} from '@forge-fr/http';
+
+const app = createHttpApp();
+
+app.post('/api/uploads', async (ctx) => {
+  const uploaded: Array<{ name: string; size: number; mime: string }> = [];
+
+  for await (const part of readMultipartStream(ctx.request, {
+    maxFiles: 4,
+    maxFileBytes: 5 * 1_048_576,
+    allowedMimeTypes: ['image/png', 'image/jpeg', 'application/pdf'],
+  })) {
+    if (part.kind === 'file') {
+      const bytes = await part.bytes();
+      if (!verifyUploadMagicBytes(bytes, part.contentType)) {
+        return ctx.json({ error: { code: 'INVALID_FILE_SIGNATURE', message: 'File signature mismatch' } }, { status: 415 });
+      }
+      uploaded.push({
+        name: sanitizeUploadFilename(part.filename),
+        size: bytes.byteLength,
+        mime: part.contentType,
+      });
+    }
+  }
+
+  return ctx.json({ uploaded }, { status: 201 });
+});
+```
+
+**Node.js / Express Helper (`src/node-upload.ts`)**
+
+```ts
+import { parseNodeMultipart } from '@forge-fr/http';
+import type { IncomingMessage } from 'node:http';
+
+export async function handleRawNodeUpload(req: IncomingMessage) {
+  const { fields, files } = await parseNodeMultipart(req, {
+    maxFiles: 3,
+    maxFileBytes: 5 * 1_048_576,
+    verifyMagicBytes: true,
+  });
+
+  return { fields, fileNames: files.map((f) => f.filename) };
+}
+```

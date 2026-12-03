@@ -20,7 +20,7 @@ on:
         default: false
         type: boolean
       attach_release_tarballs:
-        description: 'Attach all 21 .tgz tarballs and SHA256SUMS.txt to GitHub Release (on v* tags)'
+        description: 'Attach all 25 .tgz tarballs and SHA256SUMS.txt to GitHub Release (on v* tags)'
         required: true
         default: true
         type: boolean
@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   verify-and-pack:
-    name: Build, Verify & Pack 21 Tarballs
+    name: Build, Verify & Pack 25 Tarballs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -54,7 +54,7 @@ jobs:
             npm install --no-audit --no-fund
           fi
 
-      - name: Build all 21 packages
+      - name: Build all 25 packages
         run: node scripts/prepare-github-packages.mjs --build
 
       - name: Validate workspace metadata & exports
@@ -72,7 +72,7 @@ jobs:
             node scripts/prepare-github-packages.mjs --owner "${OWNER_LOWER}" --repo "${REPO_NAME}" --apply --build
           fi
 
-      - name: Pack 21 tarballs + SHA256SUMS.txt bundle
+      - name: Pack 25 tarballs + SHA256SUMS.txt bundle
         run: node scripts/prepare-github-packages.mjs --pack --out-dir dist-packages
 
       - name: Upload packed tarballs artifact
@@ -105,7 +105,7 @@ jobs:
             npm install --no-audit --no-fund
           fi
 
-      - name: Align scope (if needed) and build all 21 packages
+      - name: Align scope (if needed) and build all 25 packages
         run: |
           OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
           REPO_NAME="${{ github.event.repository.name }}"
@@ -114,7 +114,7 @@ jobs:
           fi
           node scripts/prepare-github-packages.mjs --build
 
-      - name: Publish 21 packages in topological dependency order
+      - name: Publish 25 packages in topological dependency order
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
@@ -154,7 +154,7 @@ jobs:
             if [ "${IS_DRY_RUN}" = "true" ]; then
               echo "> **Mode:** \`DRY RUN\` (simulasi — tidak ada paket yang di-upload. Untuk publish sungguhan, jalankan ulang tanpa mencentang \`dry_run\`)."
             else
-              echo "> **Mode:** \`LIVE PUBLISH\` (21 paket \`@${OWNER_LOWER}/*\` telah di-publish ke \`https://npm.pkg.github.com\` dengan tag \`${DIST_TAG}\`)."
+              echo "> **Mode:** \`LIVE PUBLISH\` (25 paket \`@${OWNER_LOWER}/*\` telah di-publish ke \`https://npm.pkg.github.com\` dengan tag \`${DIST_TAG}\`)."
             fi
             echo ""
             echo "- **Repository:** \`${{ github.repository }}\`"
@@ -162,8 +162,6 @@ jobs:
             echo "- **Dist-Tag:** \`${DIST_TAG}\`"
             echo "- **Repo Packages:** https://github.com/${{ github.repository }}/packages"
             echo "- **Owner/Org Packages:** https://github.com/orgs/${OWNER_LOWER}/packages"
-            echo ""
-            echo "_Catatan organisasi GitHub: jika paket sudah ada di halaman Packages organisasi tetapi belum tampil di sidebar repository, buka paket terkait → **Package settings** → **Connect repository** → pilih \`${{ github.repository }}\` (dan atur Visibility ke Public jika diperlukan)._"
           } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Download packed tarballs for GitHub Release
@@ -173,21 +171,13 @@ jobs:
           name: github-packages-tarballs
           path: dist-packages
 
-      - name: Create GitHub Release with .tgz tarballs & SHA256SUMS.txt
+      - name: Create/Update GitHub Release with CHANGELOG.md, .tgz tarballs & SHA256SUMS.txt
         if: startsWith(github.ref, 'refs/tags/v') && (github.event_name != 'workflow_dispatch' || inputs.attach_release_tarballs)
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          PRERELEASE_FLAG=""
-          if [[ "${TAG}" == *"-"* ]]; then
-            PRERELEASE_FLAG="--prerelease"
-          fi
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" dist-packages/*.tgz dist-packages/SHA256SUMS.txt dist-packages/release-manifest.json --clobber
-          else
-            gh release create "${TAG}" dist-packages/*.tgz dist-packages/SHA256SUMS.txt dist-packages/release-manifest.json \
-              --generate-notes \
-              ${PRERELEASE_FLAG} \
-              --title "ForgeJS ${TAG}"
-          fi
+          node scripts/github-release.mjs \
+            --publish \
+            --no-push-tag \
+            --assets-dir dist-packages

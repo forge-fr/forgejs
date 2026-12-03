@@ -39,3 +39,29 @@ await assert.rejects(
 const stored = await storage.put('avatars/u1.png', pngHeader, { contentType: 'image/png' });
 assert.equal(stored.key, 'avatars/u1.png');
 ```
+
+## Cloudflare R2 native binding (@forge-fr/storage/edge)
+
+Inside Cloudflare Workers, import createR2StorageAdapter() from the pure WinterCG @forge-fr/storage/edge subpath to read, write, list, and delete objects directly on your native env.ASSETS R2Bucket binding with zero AWS SDK overhead and full path-traversal protection.
+
+**File: `src/r2-storage.ts`**
+
+```ts
+import { createR2StorageAdapter, type R2BucketLike } from '@forge-fr/storage/edge';
+
+export async function saveAttachmentToR2(
+  bucket: R2BucketLike,
+  filename: string,
+  bytes: Uint8Array,
+  contentType: string,
+) {
+  const storage = createR2StorageAdapter({
+    bucket,
+    keyPrefix: 'uploads/',
+  });
+
+  return storage.put(filename, bytes, { contentType });
+}
+```
+
+- [Example: Cloudflare Workers + D1 + KV + R2](https://github.com/forge-fr/forgejs/tree/main/examples/cloudflare-workers-d1-drizzle) — Runnable Cloudflare Worker uploading attachments to R2 via createR2StorageAdapter().

@@ -26,7 +26,7 @@ npm install @forge-fr/core @forge-fr/http @forge-fr/node @forge-fr/validation zo
 
 ### Optional: GitHub Packages Mirror
 
-All 21 `@forge-fr/*` packages are also mirrored to **GitHub Packages** (`https://npm.pkg.github.com`). If your organization prefers GitHub Packages, point the `@forge-fr` scope in `.npmrc` (see [`.npmrc.github.example`](./.npmrc.github.example)):
+All 25 `@forge-fr/*` packages are also mirrored to **GitHub Packages** (`https://npm.pkg.github.com`). If your organization prefers GitHub Packages, point the `@forge-fr` scope in `.npmrc` (see [`.npmrc.github.example`](./.npmrc.github.example)):
 
 ```ini
 @forge-fr:registry=https://npm.pkg.github.com
@@ -35,12 +35,13 @@ All 21 `@forge-fr/*` packages are also mirrored to **GitHub Packages** (`https:/
 
 > Need GitHub Packages mirror instructions? Read [`docs/id/github-packages-publishing.md`](./docs/id/github-packages-publishing.md).
 
-### Publishing to Public npm from GitHub Actions
+### Automated Releases (Changesets · npm + GitHub Packages + GitHub Releases)
 
-This public repository includes [(`.github/workflows/release.yml`)](./.github/workflows/release.yml) to publish all 21 `@forge-fr/*` packages in topological dependency order to `https://registry.npmjs.org` with npm OIDC provenance (`--provenance --access public`):
+This public repository uses **Changesets** ([`.changeset/`](./.changeset/README.md)) and [(`.github/workflows/release.yml`)](./.github/workflows/release.yml) to version and publish all 25 `@forge-fr/*` packages in lockstep to **both** public npm (`https://registry.npmjs.org` with OIDC provenance) and **GitHub Packages** (`https://npm.pkg.github.com`), then automatically creates a **GitHub Release** with full formatted [`CHANGELOG.md`](./CHANGELOG.md) notes and `.tgz` + `SHA256SUMS.txt` assets:
 
-1. Configure `NPM_TOKEN` (npm Automation Token for the `@forge-fr` organization) in **Settings → Secrets and variables → Actions** (or configure npm Trusted Publisher OIDC on npmjs.com for `forge-fr/forgejs`).
-2. Push a release tag (`git tag v1.0.0 && git push origin v1.0.0`) or trigger **Actions → Publish Release (OIDC Provenance) → Run workflow** (`dist_tag: latest`, `dry_run: false`).
+1. Configure `NPM_TOKEN` (npm Automation Token for `@forge-fr`) in **Settings → Secrets and variables → Actions** (or configure npm Trusted Publisher OIDC on npmjs.com for `forge-fr/forgejs`).
+2. Add a changeset (`npm run changeset`) in your PR. Merging to `main` automatically opens a **"chore(release): version packages"** PR bumping all 25 packages and updating `CHANGELOG.md`.
+3. Merging the **"Version Packages"** PR (or triggering **Actions → Release (Changesets · npm & GitHub) → Run workflow**) publishes all 25 packages to npm + GitHub Packages and publishes the GitHub Release automatically.
 
 ---
 
@@ -95,7 +96,7 @@ await client.close();
 
 ---
 
-## Packages (`21 / 21` Monorepo Architecture)
+## Packages (`25 / 25` Monorepo Architecture)
 
 | Layer | Packages & API Reference |
 | :--- | :--- |
@@ -113,7 +114,7 @@ await client.close();
 - **Node.js `>=22.18.0`**: Runs directly on Node's built-in HTTP and WebSocket servers via `@forge-fr/node`, or mounts seamlessly onto `http.Server`, Express, Connect, and Vite (`vite.middlewares`) using `toNodeHandler()` and `createNodeMiddleware()`, with zero-dep `IncomingMessage` multipart upload streaming (`parseNodeMultipart()` / `readNodeMultipartStream()`).
 - **Bun `>=1.4.0`**: Runs natively on `Bun.serve()` for HTTP and WebSockets via `@forge-fr/bun`.
 - **Cloudflare Workers & Edge**: Runs on standard Web Fetch APIs (`Request` / `Response` / `WebSocketPair`) via `@forge-fr/edge`.
-- **Ergonomic Core & Auth**: Supports `kernel.prepare()` / `kernel.resolve()`, co-located `controllers` & `metadata` on `defineModule()`, `interface`-compatible `EventMap`, array `ValidationError` details, `string | number` IDs with custom error messages in `@forge-fr/authorization`, and `./package.json` exports across all 21 packages.
+- **Ergonomic Core & Auth**: Supports `kernel.prepare()` / `kernel.resolve()`, co-located `controllers` & `metadata` on `defineModule()`, `interface`-compatible `EventMap`, array `ValidationError` details, `string | number` IDs with custom error messages in `@forge-fr/authorization`, and `./package.json` exports across all 25 packages.
 
 ---
 
@@ -154,9 +155,10 @@ npm run bench
 
 ---
 
-## Community, Support & Security
+## Community, Governance & Security
 
-- **Contributing:** Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) and our [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) before opening a pull request.
+- **Contributing & Automated PR Review:** Read [`CONTRIBUTING.md`](./CONTRIBUTING.md), our [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md), and run `npm run pr:review` locally before opening a pull request.
+- **Governance & Maintainers:** See [`GOVERNANCE.md`](./GOVERNANCE.md) and [`MAINTAINERS.md`](./MAINTAINERS.md) for RFC process, release cadence, and package ownership.
 - **Bug Reports & Feature Requests:** [Open a GitHub Issue](https://github.com/forge-fr/forgejs/issues/new/choose).
 - **Support:** See [`SUPPORT.md`](./SUPPORT.md) for documentation pointers and troubleshooting steps.
 - **Security Vulnerabilities:** Read [`SECURITY.md`](./SECURITY.md) and report vulnerabilities privately via [GitHub Private Vulnerability Reporting](https://github.com/forge-fr/forgejs/security/advisories/new) — please **do not** disclose security issues in public issues.

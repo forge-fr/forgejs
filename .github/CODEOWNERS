@@ -1,0 +1,26 @@
+# ForgeJS Code Owners
+* @forge-fr/maintainers
+
+/packages/core/ @forge-fr/maintainers
+/packages/config/ @forge-fr/maintainers
+/packages/router/ @forge-fr/maintainers
+/packages/http/ @forge-fr/maintainers
+/packages/node/ @forge-fr/maintainers
+/packages/bun/ @forge-fr/maintainers
+/packages/edge/ @forge-fr/maintainers
+
+/packages/auth/ @forge-fr/security @forge-fr/maintainers
+/packages/authorization/ @forge-fr/security @forge-fr/maintainers
+/packages/security/ @forge-fr/security @forge-fr/maintainers
+/packages/webhooks/ @forge-fr/security @forge-fr/maintainers
+/packages/storage/ @forge-fr/security @forge-fr/maintainers
+
+/.github/ @forge-fr/maintainers @forge-fr/security
+/scripts/ @forge-fr/maintainers @forge-fr/security
+
+/LICENSE @forge-fr/maintainers
+/SECURITY.md @forge-fr/security @forge-fr/maintainers
+/GOVERNANCE.md @forge-fr/maintainers
+/MAINTAINERS.md @forge-fr/maintainers
+/CODE_OF_CONDUCT.md @forge-fr/maintainers
+/CONTRIBUTING.md @forge-fr/maintainers

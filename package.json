@@ -20,6 +20,13 @@
     "packages:publish:npm": "node scripts/prepare-github-packages.mjs --build --publish --registry https://registry.npmjs.org",
     "packages:prepare:github": "node scripts/prepare-github-packages.mjs --build --verify --pack --out-dir dist-packages",
     "packages:publish:github": "node scripts/prepare-github-packages.mjs --build --publish --registry https://npm.pkg.github.com",
+    "changeset": "changeset",
+    "version-packages": "changeset version && node scripts/sync-release-version.mjs",
+    "release:sync-version": "node scripts/sync-release-version.mjs",
+    "release:publish": "node scripts/publish-release.mjs",
+    "release:github": "node scripts/github-release.mjs",
+    "release:notes": "node scripts/github-release.mjs --dry-run",
+    "pr:review": "node scripts/pr-review.mjs",
     "docs:verify": "node scripts/verify-docs-examples.mjs",
     "bench": "node benchmarks/run-all.mjs"
   },
@@ -35,6 +42,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.1.0",
     "@hono/node-server": "^2.1.11",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
