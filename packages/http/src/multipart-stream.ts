@@ -8,6 +8,7 @@ import type {
   MultipartStreamFilePart,
   MultipartStreamOptions,
   MultipartStreamPart,
+  UploadedFile,
 } from './types.js';
 import {
   sanitizeUploadFilename,
@@ -495,4 +496,274 @@ export async function* readMultipartStream(
       reader.releaseLock();
     }
   }
+}
+
+export interface NodeIncomingMessageLike {
+  readonly headers: Record<string, string | string[] | undefined>;
+  readonly method?: string;
+  readonly url?: string;
+  on?(event: string, listener: (...args: unknown[]) => void): this | void;
+  off?(event: string, listener: (...args: unknown[]) => void): this | void;
+  removeListener?(event: string, listener: (...args: unknown[]) => void): this | void;
+  resume?(): this | void;
+  pause?(): this | void;
+  [Symbol.asyncIterator]?(): AsyncIterableIterator<unknown>;
+}
+
+export function nodeRequestToWebRequest(
+  req: NodeIncomingMessageLike,
+  maxBytes?: number,
+): Request {
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (value === undefined) continue;
+    if (Array.isArray(value)) {
+      for (const v of value) {
+        headers.append(key, v);
+      }
+    } else {
+      headers.set(key, value);
+    }
+  }
+
+  let bodyStream: ReadableStream<Uint8Array> | null = null;
+  const method = (req.method ?? 'POST').toUpperCase();
+
+  if (method !== 'GET' && method !== 'HEAD') {
+    const reqOn = req.on;
+    if (typeof reqOn === 'function') {
+      bodyStream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          let bytesRead = 0;
+          let terminated = false;
+
+          const cleanup = (): void => {
+            const reqOff = req.off;
+            const reqRemoveListener = req.removeListener;
+            if (typeof reqOff === 'function') {
+              reqOff.call(req, 'data', onData);
+              reqOff.call(req, 'end', onEnd);
+              reqOff.call(req, 'error', onError);
+              reqOff.call(req, 'aborted', onAborted);
+            } else if (typeof reqRemoveListener === 'function') {
+              reqRemoveListener.call(req, 'data', onData);
+              reqRemoveListener.call(req, 'end', onEnd);
+              reqRemoveListener.call(req, 'error', onError);
+              reqRemoveListener.call(req, 'aborted', onAborted);
+            }
+          };
+
+          const onData = (chunk: unknown): void => {
+            if (terminated) return;
+            let bytes: Uint8Array;
+            if (typeof chunk === 'string') {
+              bytes = utf8Encoder.encode(chunk);
+            } else if (chunk instanceof Uint8Array) {
+              bytes = chunk;
+            } else if (
+              chunk !== null &&
+              typeof chunk === 'object' &&
+              'buffer' in chunk &&
+              (chunk as { buffer: ArrayBufferLike }).buffer instanceof ArrayBuffer
+            ) {
+              const view = chunk as { buffer: ArrayBuffer; byteOffset?: number; byteLength?: number };
+              bytes = new Uint8Array(view.buffer, view.byteOffset ?? 0, view.byteLength ?? view.buffer.byteLength);
+            } else {
+              bytes = new Uint8Array(0);
+            }
+
+            bytesRead += bytes.byteLength;
+            if (maxBytes !== undefined && bytesRead > maxBytes) {
+              terminated = true;
+              cleanup();
+              try {
+                controller.error(
+                  new PayloadTooLargeError(
+                    maxBytes,
+                    `Request body exceeds limit of ${maxBytes} bytes`,
+                  ),
+                );
+              } catch {
+                // Ignore if stream already errored
+              }
+              if (typeof req.resume === 'function') req.resume();
+              return;
+            }
+
+            try {
+              controller.enqueue(bytes);
+            } catch {
+              terminated = true;
+              cleanup();
+              if (typeof req.resume === 'function') req.resume();
+            }
+          };
+
+          const onEnd = (): void => {
+            if (terminated) return;
+            terminated = true;
+            cleanup();
+            try {
+              controller.close();
+            } catch {
+              // Ignore if stream already closed
+            }
+          };
+
+          const onError = (err: unknown): void => {
+            if (terminated) return;
+            terminated = true;
+            cleanup();
+            try {
+              controller.error(err instanceof Error ? err : new Error(String(err)));
+            } catch {
+              // Ignore if stream already closed
+            }
+          };
+
+          const onAborted = (): void => {
+            if (terminated) return;
+            terminated = true;
+            cleanup();
+            try {
+              controller.error(new Error('Client aborted request'));
+            } catch {
+              // Ignore if stream already closed
+            }
+          };
+
+          reqOn.call(req, 'data', onData);
+          reqOn.call(req, 'end', onEnd);
+          reqOn.call(req, 'error', onError);
+          reqOn.call(req, 'aborted', onAborted);
+        },
+        cancel() {
+          if (typeof req.resume === 'function') {
+            req.resume();
+          }
+        },
+      });
+    } else if (typeof req[Symbol.asyncIterator] === 'function') {
+      const getIterator = req[Symbol.asyncIterator];
+      if (typeof getIterator === 'function') {
+        const iterator = getIterator.call(req);
+        let bytesRead = 0;
+        bodyStream = new ReadableStream<Uint8Array>({
+          async pull(controller) {
+            try {
+              const { done, value } = await iterator.next();
+              if (done) {
+                controller.close();
+                return;
+              }
+              let bytes: Uint8Array;
+              if (typeof value === 'string') {
+                bytes = utf8Encoder.encode(value);
+              } else if (value instanceof Uint8Array) {
+                bytes = value;
+              } else if (
+                value !== null &&
+                typeof value === 'object' &&
+                'buffer' in value &&
+                (value as { buffer: ArrayBufferLike }).buffer instanceof ArrayBuffer
+              ) {
+                const view = value as { buffer: ArrayBuffer; byteOffset?: number; byteLength?: number };
+                bytes = new Uint8Array(view.buffer, view.byteOffset ?? 0, view.byteLength ?? view.buffer.byteLength);
+              } else {
+                bytes = new Uint8Array(0);
+              }
+
+              bytesRead += bytes.byteLength;
+              if (maxBytes !== undefined && bytesRead > maxBytes) {
+                controller.error(
+                  new PayloadTooLargeError(
+                    maxBytes,
+                    `Request body exceeds limit of ${maxBytes} bytes`,
+                  ),
+                );
+                return;
+              }
+              controller.enqueue(bytes);
+            } catch (err) {
+              controller.error(err);
+            }
+          },
+          async cancel() {
+            if (iterator && typeof iterator.return === 'function') {
+              await iterator.return();
+            }
+          },
+        });
+      }
+    }
+  }
+
+  const host = headers.get('host') ?? 'localhost';
+  const rawUrl = req.url ?? '/';
+  const url = rawUrl.startsWith('http://') || rawUrl.startsWith('https://')
+    ? rawUrl
+    : `http://${host}${rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`}`;
+
+  const requestInit: RequestInit & { duplex?: 'half' } = {
+    method,
+    headers,
+    body: bodyStream,
+    duplex: 'half',
+  };
+
+  return new Request(url, requestInit);
+}
+
+/**
+ * Reads a streaming RFC 7578 multipart/form-data upload directly from a Node.js `IncomingMessage`,
+ * Express `req`, or any stream-like object with headers, enforcing maxBytes, per-file limits,
+ * extension whitelists, and automatic magic-byte verification.
+ */
+export async function* readNodeMultipartStream(
+  req: NodeIncomingMessageLike,
+  options: MultipartStreamOptions = {},
+): AsyncGenerator<MultipartStreamPart, void, void> {
+  const webRequest = nodeRequestToWebRequest(req, options.maxBytes);
+  yield* readMultipartStream(webRequest, options);
+}
+
+export interface ParsedNodeMultipart {
+  readonly fields: Record<string, string>;
+  readonly files: readonly UploadedFile[];
+}
+
+/**
+ * Convenient one-liner helper to parse all fields and files from a Node.js `IncomingMessage`
+ * or Express `req` with automatic magic-byte verification and bounded memory usage.
+ */
+export async function parseNodeMultipart(
+  req: NodeIncomingMessageLike,
+  options: MultipartStreamOptions = {},
+): Promise<ParsedNodeMultipart> {
+  const fields: Record<string, string> = Object.create(null) as Record<string, string>;
+  const files: UploadedFile[] = [];
+
+  for await (const part of readNodeMultipartStream(req, options)) {
+    if (part.kind === 'field') {
+      fields[part.fieldName] = part.value;
+    } else {
+      const bytes = await part.bytes();
+      const arrayBuffer: ArrayBuffer = new ArrayBuffer(bytes.byteLength);
+      new Uint8Array(arrayBuffer).set(bytes);
+      const blob = new Blob([arrayBuffer], { type: part.type });
+      files.push({
+        fieldName: part.fieldName,
+        name: part.name,
+        rawName: part.rawName,
+        type: part.type,
+        size: bytes.byteLength,
+        blob,
+        bytes,
+        arrayBuffer: async () => arrayBuffer.slice(0),
+        text: async () => utf8Decoder.decode(bytes),
+      });
+    }
+  }
+
+  return { fields, files: Object.freeze(files) };
 }

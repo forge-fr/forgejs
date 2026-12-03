@@ -1,4 +1,6 @@
-export type CacheDriver = 'memory' | 'redis';
+import type { SecretValue } from '@forge-fr/core';
+
+export type CacheDriver = 'memory' | 'redis' | 'cloudflare-kv' | 'upstash-redis';
 
 export interface CacheSetOptions {
   /** Time-to-live in milliseconds. Must be a finite positive integer when provided. */
@@ -80,4 +82,76 @@ export interface RedisCacheOptions {
   readonly defaultTtlMs?: number;
   /** `SCAN COUNT` batch size for prefix clearing. Default: `200`. */
   readonly scanCount?: number;
+}
+
+export interface CloudflareKvGetOptions {
+  readonly type?: 'text' | 'json' | 'arrayBuffer' | 'stream';
+  readonly cacheTtl?: number;
+}
+
+export interface CloudflareKvPutOptions {
+  readonly expiration?: number;
+  readonly expirationTtl?: number;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+}
+
+export interface CloudflareKvListOptions {
+  readonly prefix?: string;
+  readonly limit?: number;
+  readonly cursor?: string;
+}
+
+export interface CloudflareKvListKey {
+  readonly name: string;
+  readonly expiration?: number;
+  readonly metadata?: unknown;
+}
+
+export interface CloudflareKvListResult {
+  readonly keys: readonly CloudflareKvListKey[];
+  readonly list_complete: boolean;
+  readonly cursor?: string;
+}
+
+/**
+ * Structural subset of Cloudflare Workers `KVNamespace` binding.
+ * Zero dependency on `@cloudflare/workers-types`.
+ */
+export interface CloudflareKvNamespaceLike {
+  get(key: string, options?: CloudflareKvGetOptions | 'text'): Promise<string | null>;
+  put(key: string, value: string, options?: CloudflareKvPutOptions): Promise<void>;
+  delete(key: string): Promise<void>;
+  list(options?: CloudflareKvListOptions): Promise<CloudflareKvListResult>;
+}
+
+export interface CloudflareKvCacheOptions {
+  /** Native Cloudflare Workers `KVNamespace` binding (e.g. `env.CACHE_KV`). */
+  readonly namespace: CloudflareKvNamespaceLike;
+  /** Prefix automatically prepended to all keys. Default: `'forge:'`. */
+  readonly keyPrefix?: string;
+  /** Default TTL in ms when `set` omits `ttlMs`. */
+  readonly defaultTtlMs?: number;
+  /** Maximum keys requested per `namespace.list()` page. Default: `500`. */
+  readonly listLimit?: number;
+  /** Optional deterministic clock (ms) for testing. Default: `Date.now`. */
+  readonly now?: () => number;
+}
+
+export interface UpstashRedisCacheOptions {
+  /** Upstash Redis REST endpoint (must use `https://` unless `allowInsecureHttp: true`). */
+  readonly url: string;
+  /** Upstash Redis REST Bearer token (supports `SecretValue<string>`). */
+  readonly token: string | SecretValue<string>;
+  /** Prefix automatically prepended to all keys. Default: `'forge:'`. */
+  readonly keyPrefix?: string;
+  /** Default TTL in ms when `set` omits `ttlMs`. */
+  readonly defaultTtlMs?: number;
+  /** `SCAN COUNT` batch size for prefix clearing. Default: `200`. */
+  readonly scanCount?: number;
+  /** HTTP request timeout in milliseconds. Default: `10000`. */
+  readonly timeoutMs?: number;
+  /** Opt in to plain `http://` only for local dev/testing. Default: `false`. */
+  readonly allowInsecureHttp?: boolean;
+  /** Optional custom fetch implementation. Default: `globalThis.fetch`. */
+  readonly fetch?: typeof fetch;
 }

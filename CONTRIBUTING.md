@@ -24,10 +24,11 @@ npm run build
 | Command | What It Checks |
 | :--- | :--- |
 | `npm run build` | Builds all 21 `@forge-fr/*` packages in dependency order |
+| `npm run packages:validate` | Validates workspace manifests, exports (`./package.json`), and dist outputs |
 | `npm run typecheck` | Runs strict TypeScript checks across all 21 packages |
-| `npm run packages:verify` | Verifies package tarballs, ESM imports, and CLI smoke tests |
+| `npm run packages:verify` | Verifies package tarballs, `require(esm)`, and ESM/CLI smoke tests |
 | `npm run docs:verify` | Type-checks and runs every `ts forge-example` doc snippet |
-| `npm run bench` | Runs the reproducible benchmark suite against Hono and Fastify |
+| `npm run bench` | Runs the reproducible 6-framework benchmark suite (Elysia, Hono, Fastify, NestJS, Express) |
 
 ---
 

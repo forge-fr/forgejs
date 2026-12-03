@@ -74,10 +74,16 @@ function defaultGenerateRequestId(): string {
 }
 
 function resolveTrustedIncomingRequestId(
-  request: Request,
+  request: Request | null,
   headerName: string,
+  fastMeta?: FastHeaderMeta,
 ): string | undefined {
-  const incoming = request.headers.get(headerName)?.trim();
+  let incoming: string | null | undefined;
+  if (fastMeta !== undefined && typeof fastMeta._getHeader === 'function') {
+    incoming = fastMeta._getHeader(headerName)?.trim();
+  } else if (request !== null) {
+    incoming = request.headers.get(headerName)?.trim();
+  }
   if (incoming && SAFE_REQUEST_ID_REGEX.test(incoming)) {
     return incoming;
   }
@@ -205,6 +211,19 @@ class ForgeHttpAppImpl implements ForgeHttpApp {
       this.handleRequest(request, meta);
     (handlerFn as { authorizeWebSocketUpgrade?: FetchHandler['authorizeWebSocketUpgrade'] }).authorizeWebSocketUpgrade =
       (request: Request, meta?: RuntimeRequestMeta) => this.authorizeWebSocketUpgrade(request, meta);
+    (handlerFn as { _dispatchFastMeta?: (meta: FastHeaderMeta) => Promise<Response> | Response })._dispatchFastMeta =
+      (meta: FastHeaderMeta) => this.handleRequest(null, meta);
+    (
+      handlerFn as {
+        _getBunStaticRoutes?: () =>
+          | readonly {
+              readonly method: HttpMethod;
+              readonly path: string;
+              readonly handler: (request: Request, meta?: RuntimeRequestMeta) => Promise<Response> | Response;
+            }[]
+          | null;
+      }
+    )._getBunStaticRoutes = () => this.getBunStaticRoutes();
     this.fetch = handlerFn;
   }
 
@@ -629,57 +648,70 @@ class ForgeHttpAppImpl implements ForgeHttpApp {
     return response;
   }
 
-  private handleRequest(
-    request: Request,
-    meta?: RuntimeRequestMeta,
-  ): Promise<Response> | Response {
+  private static readonly EMPTY_PARAMS: Readonly<Record<string, string>> = Object.freeze({
+    __proto__: null,
+  } as unknown as Record<string, string>);
+
+  private getBunStaticRoutes():
+    | readonly {
+        readonly method: HttpMethod;
+        readonly path: string;
+        readonly handler: (request: Request, meta?: RuntimeRequestMeta) => Promise<Response> | Response;
+      }[]
+    | null {
     if (this.hasOuterHooks) {
-      return this.handleRequestWithHooks(request, meta);
+      return null;
     }
+    const allRoutes = this.router.routes();
+    const out: {
+      readonly method: HttpMethod;
+      readonly path: string;
+      readonly handler: (request: Request, meta?: RuntimeRequestMeta) => Promise<Response> | Response;
+    }[] = [];
 
-    const fastMeta = meta as (FastHeaderMeta & { readonly rawUrl?: string }) | undefined;
-    const rawUrl = fastMeta?.rawUrl ?? request.url;
-    const path = fastMeta?.path ?? extractPathname(rawUrl);
-    const rawMethod = request.method;
-    const method =
-      rawMethod === 'GET' ||
-      rawMethod === 'POST' ||
-      rawMethod === 'PUT' ||
-      rawMethod === 'DELETE' ||
-      rawMethod === 'PATCH' ||
-      rawMethod === 'HEAD' ||
-      rawMethod === 'OPTIONS'
-        ? rawMethod
-        : rawMethod.toUpperCase();
-
-    const trustedRequestId = this.trustRequestId
-      ? resolveTrustedIncomingRequestId(request, this.requestIdHeader)
-      : undefined;
-
-    const ctx = ForgeContextImpl.createFast(
-      request,
-      method,
-      rawUrl,
-      path,
-      this.ctxConfig,
-      fastMeta,
-      trustedRequestId,
-    );
-
-    try {
-      const match = this.router.match(method, path);
-      if (match.kind !== 'found') {
-        if (match.kind === 'not_found') {
-          throw new NotFoundError(`Route ${method} ${path} not found`);
-        }
-        throw new MethodNotAllowedError(match.allowedMethods, match.allowHeader);
+    for (let i = 0; i < allRoutes.length; i += 1) {
+      const r = allRoutes[i] as InlineCachedRoute;
+      if (r.path.includes(':') || r.path.includes('*') || r.path.includes('{')) {
+        continue;
       }
+      const routeMethod = r.method;
+      const routePath = r.path;
+      out.push({
+        method: routeMethod,
+        path: routePath,
+        handler: (request: Request, meta?: RuntimeRequestMeta): Promise<Response> | Response => {
+          if (this.hasOuterHooks) {
+            return this.handleRequestWithHooks(request, meta);
+          }
+          const fastMeta = meta as FastHeaderMeta | undefined;
+          const trustedRequestId = this.trustRequestId
+            ? resolveTrustedIncomingRequestId(request, this.requestIdHeader, fastMeta)
+            : undefined;
+          const ctx = ForgeContextImpl.createFast(
+            request,
+            routeMethod,
+            request.url,
+            routePath,
+            this.ctxConfig,
+            fastMeta,
+            trustedRequestId,
+          );
+          ctx._params = ForgeHttpAppImpl.EMPTY_PARAMS;
+          ctx._routeMeta = r.meta;
+          ctx._routePattern = routePath;
+          return this.dispatchMatchedNoHooks(ctx, r, routeMethod);
+        },
+      });
+    }
+    return out;
+  }
 
-      const route = match.route as InlineCachedRoute;
-      ctx._params = match.params;
-      ctx._routeMeta = route.meta;
-      ctx._routePattern = route.path;
-
+  private dispatchMatchedNoHooks(
+    ctx: ForgeContextImpl,
+    route: InlineCachedRoute,
+    method: string,
+  ): Promise<Response> | Response {
+    try {
       const pipeline =
         route._pipelineVersion === this.pipelineVersion && route._pipelineRun !== undefined
           ? route._pipelineRun
@@ -730,6 +762,72 @@ class ForgeHttpAppImpl implements ForgeHttpApp {
     } catch (err: unknown) {
       return this.completeErrorNoHooks(ctx, err);
     }
+  }
+
+  private handleRequest(
+    request: Request | null,
+    meta?: RuntimeRequestMeta,
+  ): Promise<Response> | Response {
+    if (this.hasOuterHooks) {
+      return this.handleRequestWithHooks(request ?? (meta as FastHeaderMeta)._createRequest!(), meta);
+    }
+
+    const fastMeta = meta as FastHeaderMeta | undefined;
+    const rawUrl = fastMeta?.rawUrl ?? request!.url;
+    const path = fastMeta?.path ?? extractPathname(rawUrl);
+    const rawMethod = fastMeta?.method ?? request!.method;
+    const method =
+      rawMethod === 'GET' ||
+      rawMethod === 'POST' ||
+      rawMethod === 'PUT' ||
+      rawMethod === 'DELETE' ||
+      rawMethod === 'PATCH' ||
+      rawMethod === 'HEAD' ||
+      rawMethod === 'OPTIONS'
+        ? rawMethod
+        : rawMethod.toUpperCase();
+
+    const match = this.router.match(method, path);
+    if (match.kind !== 'found') {
+      const trustedRequestId = this.trustRequestId
+        ? resolveTrustedIncomingRequestId(request, this.requestIdHeader, fastMeta)
+        : undefined;
+      const errCtx = ForgeContextImpl.createFast(
+        request,
+        method,
+        rawUrl,
+        path,
+        this.ctxConfig,
+        fastMeta,
+        trustedRequestId,
+      );
+      const err =
+        match.kind === 'not_found'
+          ? new NotFoundError(`Route ${method} ${path} not found`)
+          : new MethodNotAllowedError(match.allowedMethods, match.allowHeader);
+      return this.completeErrorNoHooks(errCtx, err);
+    }
+
+    const trustedRequestId = this.trustRequestId
+      ? resolveTrustedIncomingRequestId(request, this.requestIdHeader, fastMeta)
+      : undefined;
+
+    const ctx = ForgeContextImpl.createFast(
+      request,
+      method,
+      rawUrl,
+      path,
+      this.ctxConfig,
+      fastMeta,
+      trustedRequestId,
+    );
+
+    const route = match.route as InlineCachedRoute;
+    ctx._params = match.params;
+    ctx._routeMeta = route.meta;
+    ctx._routePattern = route.path;
+
+    return this.dispatchMatchedNoHooks(ctx, route, method);
   }
 
   private async handleRequestWithHooks(

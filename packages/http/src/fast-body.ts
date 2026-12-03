@@ -344,6 +344,30 @@ export function createFastStaticResponse(
   });
 }
 
+export function createFastStaticJsonResponse(data: unknown, status: number): Response {
+  if (IS_BUN && data !== undefined) {
+    if (status === 200) {
+      return GlobalResponse.json(data);
+    }
+    if (status === 204 || status === 304) {
+      return new GlobalResponse(null, {
+        status,
+        headers: { 'content-type': 'application/json; charset=utf-8' },
+      });
+    }
+    return GlobalResponse.json(data, { status });
+  }
+  const serialized = JSON.stringify(data);
+  if (!IS_NATIVE_RESPONSE_RUNTIME) {
+    return new FastResponse(serialized, status, null, 'application/json; charset=utf-8') as unknown as Response;
+  }
+  const effectiveBody = status === 204 || status === 304 ? null : serialized;
+  return new GlobalResponse(effectiveBody, {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+  });
+}
+
 export function createFastResponse(
   body: Uint8Array | string | null,
   status: number,

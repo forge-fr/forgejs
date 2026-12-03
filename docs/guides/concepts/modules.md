@@ -5,14 +5,14 @@
 - **Section**: Core Concepts
 - **Packages**: @forge-fr/core
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/concepts/modules
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/concepts/modules.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/architecture.md
 
-## Private by default, shared only when exported
+## Private by default, with first-class controllers & metadata
 
-Services registered inside defineModule() stay private to that module unless you list their tokens in exports. If another module tries to access a private token, ForgeJS stops immediately with ProviderNotVisibleError.
+Services registered inside defineModule() stay private to that module unless you list their tokens in exports. You can also attach controllers?: readonly unknown[] and typed metadata?: TMeta directly to defineModule() so every feature stays a single source of truth for DI, lifecycle hooks, and routes.
 
 **File: `src/modules/billing.module.ts`**
 
@@ -34,11 +34,12 @@ export const BillingModule = defineModule({
     },
   ],
   exports: [BillingServiceToken],
+  metadata: { basePath: '/billing' },
 });
 
 const kernel = createKernel({ modules: [BillingModule] });
 await kernel.start();
-const billing = kernel.container.resolve(BillingServiceToken);
+const billing = kernel.resolve(BillingServiceToken);
 console.info('Total cents:', billing.total());
 ```
 

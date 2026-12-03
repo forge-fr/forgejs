@@ -1,6 +1,6 @@
 # @forge-fr/authorization
 
-> Role-based (RBAC) and attribute-based (ABAC) access control, resource ownership checks, tenant isolation guards, and service-level authorizers.
+> Role-based (RBAC) and attribute-based (ABAC) access control, resource ownership checks (string | number IDs, custom error messages), tenant isolation guards, and service-level authorizers.
 
 - **Version**: v1.0.0
 - **Layer**: Adapter Layer
@@ -48,8 +48,10 @@ const rbac = createRbacRegistry({
 
 ### RBAC, ABAC Policies, Ownership & Tenant Isolation
 
+Actor.subject, Actor.tenantId, OwnedResource IDs, and TenantScopedResource.tenantId accept both string and integer number SQL keys; OwnershipOptions and TenantGuardOptions support custom error message overrides.
+
 - **Values**: `FORBIDDEN_KEYS`, `actorFromIdentity`, `createDecision`, `isForbiddenKey`, `isValidActor`, `createRbacRegistry`, `matchesPermission`, `checkTenantIsolation`, `assertTenantIsolation`, `assertTenantParamMatch`, `checkOwnership`, `assertOwnership`, `definePolicy`, `createPolicyEngine`, `createAuthorizer`
-- **Types**: `Actor`, `ActorAuthorizer`, `AuthorizationAuditEvent`, `AuthorizationAuditHook`, `AuthorizationDecision`, `AuthorizationEffect`, `Authorizer`, `AuthorizerOptions`, `EffectivePermissions`, `OwnedResource`, `OwnershipOptions`, `PolicyEngine`, `PolicyEngineOptions`, `PolicyEvaluationInput`, `PolicyRule`, `RbacRegistry`, `RoleDefinition`, `RoleDefinitionsMap`, `TenantScopedResource`
+- **Types**: `Actor`, `ActorAuthorizer`, `AuthorizationAuditEvent`, `AuthorizationAuditHook`, `AuthorizationDecision`, `AuthorizationEffect`, `Authorizer`, `AuthorizerOptions`, `EffectivePermissions`, `OwnedResource`, `OwnershipOptions`, `PolicyEngine`, `PolicyEngineOptions`, `PolicyEvaluationInput`, `PolicyRule`, `RbacRegistry`, `RoleDefinition`, `RoleDefinitionsMap`, `TenantGuardOptions`, `TenantScopedResource`
 
 ### HTTP Guards & Plugin
 

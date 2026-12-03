@@ -1,7 +1,11 @@
 export {
   NodeAdapter,
   createNodeAdapter,
+  createNodeMiddleware,
+  toNodeHandler,
   type NodeAdapterOptions,
+  type NodeHttpHandler,
+  type ToNodeHandlerOptions,
 } from './adapter.js';
 
 export {

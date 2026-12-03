@@ -62,11 +62,12 @@ assert.notEqual(loaded?.idHash, created.sessionId);
 
 ## 3. Roles (RBAC), Ownership Checks & Tenant Isolation (`@forge-fr/authorization`)
 
-Run the exact same permission rules in your domain services (`forActor`) and HTTP middleware — any explicit deny rule always overrides allow:
+Run the exact same permission rules in your domain services (`forActor`) and HTTP middleware — any explicit deny rule always overrides allow, and `assertOwnership()` / `assertTenantIsolation()` natively accept both `string` and `number` database IDs with customizable error messages:
 
 ```ts forge-example
 import assert from 'node:assert/strict';
-import { createAuthorizer, definePolicy } from '@forge-fr/authorization';
+import { ForbiddenError } from '@forge-fr/core';
+import { assertOwnership, createAuthorizer, definePolicy } from '@forge-fr/authorization';
 
 const authorizer = createAuthorizer({
   enforceTenantIsolation: true,
@@ -89,19 +90,35 @@ const authorizer = createAuthorizer({
 });
 
 const billing = authorizer.forActor({
-  subject: 'u-10',
-  tenantId: 'tenant-a',
+  subject: 10,
+  tenantId: 100,
   roles: ['billingAdmin'],
   permissions: [],
   scopes: [],
 });
 
-const canUpdate = await billing.evaluate('invoice:update', { tenantId: 'tenant-a' });
+const canUpdate = await billing.evaluate('invoice:update', { tenantId: 100 });
 assert.equal(canUpdate.allowed, true);
 
-const explicitDeny = await billing.evaluate('invoice:delete', { tenantId: 'tenant-a' });
+const explicitDeny = await billing.evaluate('invoice:delete', { tenantId: 100 });
 assert.equal(explicitDeny.allowed, false);
 
-const crossTenant = await billing.evaluate('invoice:read', { tenantId: 'tenant-b' });
+const crossTenant = await billing.evaluate('invoice:read', { tenantId: 200 });
 assert.equal(crossTenant.allowed, false);
+
+assertOwnership(
+  { subject: 10, tenantId: 100, roles: ['viewer'], permissions: [], scopes: [] },
+  { ownerId: 10, tenantId: 100 },
+);
+
+assert.throws(
+  () =>
+    assertOwnership(
+      { subject: 10, tenantId: 100, roles: ['viewer'], permissions: [], scopes: [] },
+      { ownerId: 99, tenantId: 100 },
+      { message: 'You do not own this invoice' },
+    ),
+  (err: unknown) => err instanceof ForbiddenError && err.message === 'You do not own this invoice',
+);
 ```
+

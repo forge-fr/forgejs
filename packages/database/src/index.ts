@@ -51,6 +51,60 @@ export {
 } from './postgres.js';
 
 export {
+  createSqliteAdapter,
+  createSqlitePlugin,
+  sqliteConfigSchema,
+  type SqliteAdapterOptions,
+  type SqliteClientLike,
+  type SqliteDriverFactory,
+  type SqlitePluginOptions,
+  type SqliteResultSet,
+  type SqliteRow,
+  type SqliteStatement,
+  type SqliteTransactionLike,
+} from './sqlite.js';
+
+export {
+  createD1Adapter,
+  createD1Plugin,
+  type D1AdapterOptions,
+  type D1BatchStatement,
+  type D1ClientHelper,
+  type D1DatabaseLike,
+  type D1ExecResultLike,
+  type D1MetaLike,
+  type D1PluginOptions,
+  type D1PreparedStatementLike,
+  type D1ResultLike,
+  type D1TransactionBatchClient,
+} from './d1.js';
+
+export {
+  createMysqlAdapter,
+  createMysqlPlugin,
+  mysqlConfigSchema,
+  type MysqlAdapterOptions,
+  type MysqlClientLike,
+  type MysqlConnectionLike,
+  type MysqlDriverFactory,
+  type MysqlPluginOptions,
+  type MysqlRow,
+} from './mysql.js';
+
+export {
+  createNeonHttpAdapter,
+  createNeonHttpPlugin,
+  neonConfigSchema,
+  type NeonBatchStatement,
+  type NeonHttpAdapterOptions,
+  type NeonHttpClient,
+  type NeonHttpPluginOptions,
+  type NeonQueryResult,
+  type NeonRow,
+  type NeonTransactionBatchClient,
+} from './neon.js';
+
+export {
   createUnitOfWork,
   defineRepository,
   type CreateUnitOfWorkOptions,

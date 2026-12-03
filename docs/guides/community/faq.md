@@ -20,7 +20,7 @@ ForgeJS ships official plugins and UnitOfWork adapters for PostgreSQL (@forge-fr
 
 ## Where can I install v1.0.0 packages?
 
-All 21 packages are published at v1.0.0 under the @forge-fr/* scope on public npm (https://registry.npmjs.org) and mirrored on GitHub Packages (https://npm.pkg.github.com) from https://github.com/forge-fr/forgejs.
+All 25 packages are published at v1.0.0 under the @forge-fr/* scope on public npm (https://registry.npmjs.org) and mirrored on GitHub Packages (https://npm.pkg.github.com) from https://github.com/forge-fr/forgejs.
 
 ## Does ForgeJS make my app automatically secure?
 

@@ -5,9 +5,11 @@ import {
   UnsupportedMediaTypeError,
   createHttpApp,
   formatContentDisposition,
+  parseNodeMultipart,
   readBoundedMultipart,
   readBoundedText,
   readMultipartStream,
+  readNodeMultipartStream,
   sanitizeUploadFilename,
   verifyUploadMagicBytes,
   type MultipartStreamPart,
@@ -510,6 +512,159 @@ describe('Milestone 3 — HTTP Security Hardening, Multipart Streaming & Binary 
       );
       expect(headRes.status).toBe(200);
       expect(headCancelled).toBe(true);
+    });
+  });
+
+  describe('Node.js IncomingMessage Multipart Streaming (readNodeMultipartStream & parseNodeMultipart)', () => {
+    function createMockNodeRequest(
+      contentType: string,
+      bodyData: Uint8Array,
+      chunkSize = 128,
+    ) {
+      const listeners = new Map<string, ((...args: unknown[]) => void)[]>();
+      let paused = false;
+
+      const req = {
+        headers: {
+          'content-type': contentType,
+          'content-length': String(bodyData.byteLength),
+          host: '127.0.0.1:3000',
+        },
+        method: 'POST',
+        url: '/api/upload',
+        on(event: string, listener: (...args: unknown[]) => void) {
+          const list = listeners.get(event) ?? [];
+          list.push(listener);
+          listeners.set(event, list);
+          return req;
+        },
+        off(event: string, listener: (...args: unknown[]) => void) {
+          const list = listeners.get(event);
+          if (list) {
+            listeners.set(event, list.filter((l) => l !== listener));
+          }
+          return req;
+        },
+        resume() {
+          paused = false;
+          return req;
+        },
+        pause() {
+          paused = true;
+          return req;
+        },
+      };
+
+      // Defer stream emission to simulate real Node stream events
+      setTimeout(() => {
+        let offset = 0;
+        const sendNext = () => {
+          if (paused) {
+            setTimeout(sendNext, 5);
+            return;
+          }
+          if (offset < bodyData.byteLength) {
+            const nextChunk = bodyData.slice(offset, offset + chunkSize);
+            offset += chunkSize;
+            const dataListeners = listeners.get('data') ?? [];
+            for (const l of dataListeners) l(nextChunk);
+            setTimeout(sendNext, 2);
+          } else {
+            const endListeners = listeners.get('end') ?? [];
+            for (const l of endListeners) l();
+          }
+        };
+        sendNext();
+      }, 5);
+
+      return req;
+    }
+
+    it('streams fields and verified magic-byte files from a Node IncomingMessage via readNodeMultipartStream', async () => {
+      const boundary = 'node-boundary-987';
+      const pngPayload = new Uint8Array([...PNG_HEADER, 1, 2, 3, 4, 5, 6]);
+      const rawBody = buildRawMultipartBody(boundary, [
+        { name: 'username', data: 'arya_node' },
+        {
+          name: 'avatar',
+          filename: 'avatar.png',
+          contentType: 'image/png',
+          data: pngPayload,
+        },
+        { name: 'bio', data: 'Backend developer at Forge' },
+      ]);
+
+      const nodeReq = createMockNodeRequest(`multipart/form-data; boundary=${boundary}`, rawBody);
+
+      const parts: { kind: string; name?: string; size?: number; value?: string }[] = [];
+      for await (const part of readNodeMultipartStream(nodeReq, { verifyMagicBytes: true })) {
+        if (part.kind === 'field') {
+          parts.push({ kind: 'field', name: part.fieldName, value: part.value });
+        } else {
+          const bytes = await part.bytes();
+          parts.push({ kind: 'file', name: part.name, size: bytes.byteLength });
+        }
+      }
+
+      expect(parts).toEqual([
+        { kind: 'field', name: 'username', value: 'arya_node' },
+        { kind: 'file', name: 'avatar.png', size: pngPayload.byteLength },
+        { kind: 'field', name: 'bio', value: 'Backend developer at Forge' },
+      ]);
+    });
+
+    it('collects all fields and files in one call using parseNodeMultipart with magic byte verification', async () => {
+      const boundary = 'node-boundary-parse';
+      const pdfPayload = new Uint8Array([...PDF_HEADER, 10, 20, 30]);
+      const rawBody = buildRawMultipartBody(boundary, [
+        { name: 'title', data: 'Invoice Report' },
+        {
+          name: 'doc',
+          filename: 'invoice.pdf',
+          contentType: 'application/pdf',
+          data: pdfPayload,
+        },
+      ]);
+
+      const nodeReq = createMockNodeRequest(`multipart/form-data; boundary=${boundary}`, rawBody);
+
+      const result = await parseNodeMultipart(nodeReq, {
+        verifyMagicBytes: true,
+        allowedExtensions: ['pdf'],
+      });
+
+      expect(result.fields['title']).toBe('Invoice Report');
+      expect(result.files).toHaveLength(1);
+      const file = result.files[0]!;
+      expect(file.fieldName).toBe('doc');
+      expect(file.name).toBe('invoice.pdf');
+      expect(file.size).toBe(pdfPayload.byteLength);
+      expect(file.type).toBe('application/pdf');
+      expect(file.bytes.slice(0, 4)).toEqual(PDF_HEADER.slice(0, 4));
+    });
+
+    it('rejects spoofed file extension with verifyMagicBytes: true on Node IncomingMessage', async () => {
+      const boundary = 'node-boundary-spoof';
+      // Plain text content in a file named dangerous.png
+      const fakePng = new TextEncoder().encode('Not a PNG file! Just malicious script content.');
+      const rawBody = buildRawMultipartBody(boundary, [
+        {
+          name: 'file',
+          filename: 'dangerous.png',
+          contentType: 'image/png',
+          data: fakePng,
+        },
+      ]);
+
+      const nodeReq = createMockNodeRequest(`multipart/form-data; boundary=${boundary}`, rawBody);
+
+      await expect(async () => {
+        for await (const part of readNodeMultipartStream(nodeReq, { verifyMagicBytes: true })) {
+          if (part.kind === 'file') {
+            await part.bytes();
+          }
+        }
+      }).rejects.toThrow();
     });
   });
 });

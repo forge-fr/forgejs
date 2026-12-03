@@ -14,11 +14,11 @@
 
 ForgeJS is an open-source TypeScript backend framework built on standard web APIs (Request, Response, Headers, Streams, and Web Crypto) using modern JavaScript modules (ESM).
 
-Instead of locking your business logic to one server runtime or relying on complex class decorators, ForgeJS separates your app code from the server layer across 21 focused @forge-fr/* packages synchronized at v1.0.0.
+Instead of locking your business logic to one server runtime or relying on complex class decorators, ForgeJS separates your app code from the server layer across 25 focused @forge-fr/* packages synchronized at v1.0.0.
 
-- 16 of the 21 packages have zero third-party runtime dependencies, keeping installs small and predictable.
+- 20 of the 25 packages have zero third-party runtime dependencies, keeping installs small and predictable.
 - Tested locally on Node.js v22.23.5 and Bun 1.4.4, plus an edge runtime adapter (@forge-fr/edge) for Cloudflare Workers and Deno.
-- 63 automated boundary checks verify that core framework packages never accidentally import Node-only or Bun-only APIs.
+- 75 automated boundary checks verify that core framework packages never accidentally import Node-only or Bun-only APIs.
 
 ## Design philosophy & framework comparison
 

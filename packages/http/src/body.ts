@@ -36,34 +36,30 @@ function normalizeMaxBytes(maxBytes: number | undefined, fallback: number): numb
   return limit;
 }
 
-export async function readBoundedBytes(
-  request: Request,
-  maxBytes: number = DEFAULT_MAX_BODY_BYTES,
+const EMPTY_BYTES = new Uint8Array(0);
+
+async function cancelOversizedReader(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  limit: number,
+): Promise<never> {
+  try {
+    await reader.cancel('Payload too large');
+  } finally {
+    reader.releaseLock();
+  }
+  throw new PayloadTooLargeError(limit, `Request body exceeds limit of ${limit} bytes`);
+}
+
+async function readBoundedBytesMultiChunk(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  initialFirstChunk: Uint8Array | null,
+  initialChunks: Uint8Array[] | null,
+  initialTotalBytes: number,
+  limit: number,
 ): Promise<Uint8Array> {
-  const limit = normalizeMaxBytes(maxBytes, DEFAULT_MAX_BODY_BYTES);
-
-  const contentLengthHeader = request.headers.get('content-length');
-  if (contentLengthHeader !== null) {
-    const declaredLength = Number(contentLengthHeader);
-    if (Number.isFinite(declaredLength) && declaredLength > limit) {
-      if (request.body !== null) {
-        try {
-          await request.body.cancel();
-        } catch {
-          // Ignore cancellation errors on already-closed streams
-        }
-      }
-      throw new PayloadTooLargeError(limit, `Request body exceeds limit of ${limit} bytes`);
-    }
-  }
-
-  if (request.body === null) {
-    return new Uint8Array(0);
-  }
-
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
+  let firstChunk = initialFirstChunk;
+  let chunks = initialChunks;
+  let totalBytes = initialTotalBytes;
 
   try {
     while (true) {
@@ -80,26 +76,138 @@ export async function readBoundedBytes(
         await reader.cancel('Payload too large');
         throw new PayloadTooLargeError(limit, `Request body exceeds limit of ${limit} bytes`);
       }
-      chunks.push(value);
+      if (firstChunk === null) {
+        firstChunk = value;
+      } else if (chunks === null) {
+        chunks = [firstChunk, value];
+      } else {
+        chunks.push(value);
+      }
     }
   } finally {
     reader.releaseLock();
   }
 
-  if (chunks.length === 0) {
-    return new Uint8Array(0);
+  if (firstChunk === null) {
+    return EMPTY_BYTES;
   }
-  if (chunks.length === 1) {
-    return chunks[0] ?? new Uint8Array(0);
+  if (chunks === null) {
+    return firstChunk;
   }
 
   const merged = new Uint8Array(totalBytes);
   let offset = 0;
-  for (const chunk of chunks) {
+  for (let i = 0; i < chunks.length; i += 1) {
+    const chunk = chunks[i]!;
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
   return merged;
+}
+
+function readBoundedBytesCore(
+  request: Request,
+  limit: number,
+): Promise<Uint8Array> {
+  const body = request.body;
+  if (body === null) {
+    return Promise.resolve(EMPTY_BYTES);
+  }
+
+  const reader = body.getReader();
+  const onReadError = (err: unknown): never => {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Ignore release errors when stream is already unlocked
+    }
+    throw err;
+  };
+
+  return reader.read().then((first) => {
+    if (first.done) {
+      reader.releaseLock();
+      return EMPTY_BYTES;
+    }
+    const firstChunk = first.value;
+    if (!firstChunk) {
+      return readBoundedBytesMultiChunk(reader, null, null, 0, limit);
+    }
+    const firstLen = firstChunk.byteLength;
+    if (firstLen > limit) {
+      return cancelOversizedReader(reader, limit);
+    }
+    return reader.read().then((second) => {
+      if (second.done) {
+        reader.releaseLock();
+        return firstChunk;
+      }
+      const secondChunk = second.value;
+      if (!secondChunk) {
+        return readBoundedBytesMultiChunk(reader, firstChunk, null, firstLen, limit);
+      }
+      const totalBytes = firstLen + secondChunk.byteLength;
+      if (totalBytes > limit) {
+        return cancelOversizedReader(reader, limit);
+      }
+      return readBoundedBytesMultiChunk(
+        reader,
+        firstChunk,
+        [firstChunk, secondChunk],
+        totalBytes,
+        limit,
+      );
+    }, onReadError);
+  }, onReadError);
+}
+
+async function rejectOversizedDeclaredLength(
+  request: Request,
+  limit: number,
+): Promise<never> {
+  if (request.body !== null) {
+    try {
+      await request.body.cancel();
+    } catch {
+      // Ignore cancellation errors on already-closed streams
+    }
+  }
+  throw new PayloadTooLargeError(limit, `Request body exceeds limit of ${limit} bytes`);
+}
+
+function getDeclaredContentLength(request: Request): number {
+  const contentLengthHeader = request.headers.get('content-length');
+  if (contentLengthHeader === null) {
+    return Number.NaN;
+  }
+  return Number(contentLengthHeader);
+}
+
+export async function readBoundedBytes(
+  request: Request,
+  maxBytes: number = DEFAULT_MAX_BODY_BYTES,
+): Promise<Uint8Array> {
+  const limit = normalizeMaxBytes(maxBytes, DEFAULT_MAX_BODY_BYTES);
+  const declaredLength = getDeclaredContentLength(request);
+  if (Number.isFinite(declaredLength) && declaredLength > limit) {
+    return rejectOversizedDeclaredLength(request, limit);
+  }
+  return readBoundedBytesCore(request, limit);
+}
+
+function readBoundedTextWithLimit(
+  request: Request,
+  limit: number,
+  fastReq: FastBoundedTextRequest,
+): Promise<string> {
+  if (typeof fastReq._readBoundedText === 'function') {
+    return fastReq._readBoundedText(limit);
+  }
+  // Always read incrementally through readBoundedBytesCore so chunked Transfer-Encoding
+  // bodies without Content-Length cancel immediately upon exceeding `limit` (SEC-01).
+  return readBoundedBytesCore(request, limit).then((bytes) =>
+    bytes.byteLength === 0 ? '' : utf8Decoder.decode(bytes),
+  );
 }
 
 export async function readBoundedText(
@@ -107,33 +215,14 @@ export async function readBoundedText(
   options: Pick<BodyParseOptions, 'maxBytes'> = {},
 ): Promise<string> {
   const limit = normalizeMaxBytes(options.maxBytes, DEFAULT_MAX_BODY_BYTES);
-
-  const fastReq = request as unknown as FastBoundedTextRequest;
-  if (typeof fastReq._readBoundedText === 'function') {
-    const contentLengthHeader = request.headers.get('content-length');
-    if (contentLengthHeader !== null) {
-      const declaredLength = Number(contentLengthHeader);
-      if (Number.isFinite(declaredLength) && declaredLength > limit) {
-        if (request.body !== null) {
-          try {
-            await request.body.cancel();
-          } catch {
-            // Ignore cancellation errors
-          }
-        }
-        throw new PayloadTooLargeError(limit, `Request body exceeds limit of ${limit} bytes`);
-      }
-    }
-    return fastReq._readBoundedText(limit);
+  const declaredLength = getDeclaredContentLength(request);
+  if (Number.isFinite(declaredLength) && declaredLength > limit) {
+    return rejectOversizedDeclaredLength(request, limit);
   }
-
-  // Always read incrementally through readBoundedBytes so chunked Transfer-Encoding
-  // bodies without Content-Length cancel immediately upon exceeding `limit` (SEC-01).
-  const bytes = await readBoundedBytes(request, limit);
-  return utf8Decoder.decode(bytes);
+  return readBoundedTextWithLimit(request, limit, request as unknown as FastBoundedTextRequest);
 }
 
-function isJsonContentType(contentType: string | null): boolean {
+export function isJsonContentType(contentType: string | null): boolean {
   if (!contentType) return false;
   if (
     contentType === 'application/json' ||
@@ -196,6 +285,53 @@ export function stripForbiddenKeys(value: unknown): unknown {
   return value;
 }
 
+function hasPossibleForbiddenKeyInJsonText(rawText: string): boolean {
+  return (
+    rawText.indexOf('\\') !== -1 ||
+    rawText.indexOf('__proto__') !== -1 ||
+    rawText.indexOf('constructor') !== -1 ||
+    rawText.indexOf('prototype') !== -1
+  );
+}
+
+function parseBoundedJsonText<T>(rawText: string, allowProtoKeys: boolean): T {
+  if (
+    rawText.length === 0 ||
+    (rawText.charCodeAt(0) <= 32 && rawText.trim().length === 0)
+  ) {
+    throw new BadRequestError('Request body is empty; expected valid JSON');
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch (err: unknown) {
+    throw new BadRequestError('Malformed JSON request body', { cause: err });
+  }
+
+  if (allowProtoKeys || (!hasPossibleForbiddenKeyInJsonText(rawText) || !hasForbiddenKey(parsed))) {
+    return parsed as T;
+  }
+
+  return stripForbiddenKeys(parsed) as T;
+}
+
+/**
+ * Internal helper used after Content-Type and Content-Length have already been validated
+ * by ForgeContextImpl._readValidationBody. Preserves SEC-01 streaming byte bounds.
+ */
+export function readBoundedJsonBodyUnchecked<T = unknown>(
+  request: Request,
+  limit: number,
+  allowProtoKeys: boolean,
+): Promise<T> {
+  return readBoundedTextWithLimit(
+    request,
+    limit,
+    request as unknown as FastBoundedTextRequest,
+  ).then((rawText) => parseBoundedJsonText<T>(rawText, allowProtoKeys));
+}
+
 export async function readBoundedJson<T = unknown>(
   request: Request,
   options: BodyParseOptions = {},
@@ -208,22 +344,10 @@ export async function readBoundedJson<T = unknown>(
   }
 
   const limit = normalizeMaxBytes(options.maxBytes, DEFAULT_MAX_BODY_BYTES);
-  const contentLengthHeader = request.headers.get('content-length');
-  let declaredLength = Number.NaN;
-  if (contentLengthHeader !== null) {
-    declaredLength = Number(contentLengthHeader);
-    if (Number.isFinite(declaredLength) && declaredLength > limit) {
-      if (request.body !== null) {
-        try {
-          await request.body.cancel();
-        } catch {
-          // Ignore cancellation errors on already-closed streams
-        }
-      }
-      throw new PayloadTooLargeError(limit, `Request body exceeds limit of ${limit} bytes`);
-    }
+  const declaredLength = getDeclaredContentLength(request);
+  if (Number.isFinite(declaredLength) && declaredLength > limit) {
+    return rejectOversizedDeclaredLength(request, limit);
   }
-
   const fastReq = request as unknown as FastBoundedTextRequest;
 
   if (
@@ -244,26 +368,8 @@ export async function readBoundedJson<T = unknown>(
     return stripForbiddenKeys(parsed) as T;
   }
 
-  const rawText = await readBoundedText(request, { maxBytes: limit });
-  if (
-    rawText.length === 0 ||
-    (rawText.charCodeAt(0) <= 32 && rawText.trim().length === 0)
-  ) {
-    throw new BadRequestError('Request body is empty; expected valid JSON');
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawText);
-  } catch (err: unknown) {
-    throw new BadRequestError('Malformed JSON request body', { cause: err });
-  }
-
-  if (options.allowProtoKeys === true || !hasForbiddenKey(parsed)) {
-    return parsed as T;
-  }
-
-  return stripForbiddenKeys(parsed) as T;
+  const rawText = await readBoundedTextWithLimit(request, limit, fastReq);
+  return parseBoundedJsonText<T>(rawText, options.allowProtoKeys === true);
 }
 
 export async function readBoundedUrlEncoded(

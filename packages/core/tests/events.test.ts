@@ -99,4 +99,25 @@ describe('@forge-fr/core — EventDispatcher', () => {
     expect(isoCalls).toEqual(['1', '2']);
     expect(captured).toHaveLength(1);
   });
+
+  it('supports TypeScript interfaces without explicit index signature as EventMap', async () => {
+    // Interface without implicit or explicit Record<string, unknown> index signature
+    interface AppEvents {
+      'order:placed': { orderId: string; amount: number };
+      'order:shipped': { orderId: string; trackingCode: string };
+    }
+
+    const dispatcher = createEventDispatcher<AppEvents>();
+    const received: { orderId: string; amount: number }[] = [];
+
+    dispatcher.on('order:placed', (payload) => {
+      received.push(payload);
+    });
+
+    await dispatcher.emit('order:placed', { orderId: 'ord_123', amount: 99.5 });
+
+    expect(received).toEqual([{ orderId: 'ord_123', amount: 99.5 }]);
+    expect(dispatcher.listenerCount('order:placed')).toBe(1);
+    expect(dispatcher.listenerCount('order:shipped')).toBe(0);
+  });
 });

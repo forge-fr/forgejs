@@ -32,7 +32,8 @@
       "types": "./dist/edge.d.ts",
       "import": "./dist/edge.js",
       "default": "./dist/edge.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

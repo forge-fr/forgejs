@@ -19,7 +19,7 @@
 
 ### Part B: Core Concepts
 
-- [Architecture](./guides/concepts/architecture.md) — How ForgeJS organizes code into 6 clear layers enforced by 60 automated boundary checks across all 20 packages.
+- [Architecture](./guides/concepts/architecture.md) — How ForgeJS organizes code into 6 clear layers enforced by 75 automated boundary checks across all 25 packages.
 - [Application Lifecycle](./guides/concepts/lifecycle.md) — Predictable 7-stage startup and shutdown lifecycle in ApplicationKernel with automatic rollback on boot errors.
 - [Configuration & Secrets](./guides/concepts/configuration.md) — Manage typed app settings with createConfigManager() and keep passwords or API keys hidden from logs using secret().
 - [Dependency Injection](./guides/concepts/dependency-injection.md) — Wire services cleanly with typed tokens, singleton/transient/request lifetimes, cycle detection, and automatic cleanup.
@@ -82,6 +82,6 @@
 
 - [Contributing](./guides/community/contributing.md) — How the monorepo is organized, coding and boundary rules, and how to run the full test and doc checks before a PR.
 - [Plugin Author Guide](./guides/community/plugin-author-guide.md) — Checklist for publishing clean, ESM-only ForgeJS plugins with safe permissions, peer dependencies, and verified tarballs.
-- [Release & Versioning](./guides/community/release-and-versioning.md) — Semantic Versioning across all 21 @forge-fr/* packages, what shipped in v1.0.0 General Availability, and how public npm and GitHub Packages releases run.
+- [Release & Versioning](./guides/community/release-and-versioning.md) — Semantic Versioning across all 25 @forge-fr/* packages, what shipped in v1.0.0 General Availability, and how public npm and GitHub Packages releases run.
 - [Frequently Asked Questions](./guides/community/faq.md) — Straight answers on runtime support, database ORMs, typed tokens vs. decorators, security boundaries, and benchmarks.
 

@@ -1,18 +1,20 @@
-import { startFrameworkServer } from '../lib/apps.mjs';
+import { startIsolatedFrameworkServer } from '../lib/isolated-server.mjs';
 import { round2, runKeepAliveLoad } from '../lib/stats.mjs';
 
 const [, , framework, runtime] = process.argv;
 
 if (!framework || !runtime) {
-  console.error('Usage: isolated-probe.mjs <forgejs|hono|fastify> <node|bun>');
+  console.error('Usage: isolated-probe.mjs <forgejs|hono|fastify|elysia|nestjs|express> <node|bun>');
   process.exit(1);
 }
 
 const bootStartNs = process.hrtime.bigint();
-const server = await startFrameworkServer(framework, runtime);
+const server = await startIsolatedFrameworkServer(framework, runtime);
 
 try {
-  const firstResponse = await fetch(`${server.url}/json`);
+  const firstResponse = await fetch(`${server.url}/json`, {
+    headers: { connection: 'close' },
+  });
   if (firstResponse.status !== 200) {
     throw new Error(`Expected 200 from ${framework}, got ${firstResponse.status}`);
   }

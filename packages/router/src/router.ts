@@ -90,7 +90,12 @@ export function createRouter<THandler = unknown, TMiddleware = unknown>(
   const tree = new RadixTree<THandler, TMiddleware>();
   const registeredRoutes: RegisteredRoute<THandler, TMiddleware>[] = [];
 
-  const EMPTY_PARAMS: Readonly<Record<string, string>> = Object.freeze(Object.create(null));
+  const EMPTY_PARAMS: Readonly<Record<string, string>> = Object.freeze({
+    __proto__: null,
+  } as unknown as Record<string, string>);
+  const NOT_FOUND_RESULT: RouteMatchResult<THandler, TMiddleware> = Object.freeze({
+    kind: 'not_found',
+  });
   const staticByMethod: Record<string, Map<string, RouteMatchResult<THandler, TMiddleware>>> = {
     GET: new Map(),
     POST: new Map(),
@@ -100,7 +105,7 @@ export function createRouter<THandler = unknown, TMiddleware = unknown>(
     OPTIONS: new Map(),
     HEAD: new Map(),
   };
-  const staticGetRoutes = new Map<string, RegisteredRoute<THandler, TMiddleware>>();
+  const staticHeadFallbackHits = new Map<string, RouteMatchResult<THandler, TMiddleware>>();
 
   function registerRoute(
     method: HttpMethod,
@@ -144,8 +149,13 @@ export function createRouter<THandler = unknown, TMiddleware = unknown>(
           matchedMethod: method,
         });
       }
-      if (method === 'GET') {
-        staticGetRoutes.set(parsed.normalizedPath, route);
+      if (method === 'GET' && autoHead) {
+        staticHeadFallbackHits.set(parsed.normalizedPath, {
+          kind: 'found',
+          route,
+          params: EMPTY_PARAMS,
+          matchedMethod: 'GET',
+        });
       }
     }
   }
@@ -225,25 +235,15 @@ export function createRouter<THandler = unknown, TMiddleware = unknown>(
         }
 
         if (autoHead && upperMethod === 'HEAD') {
-          const getHit = staticGetRoutes.get(pathname);
+          const getHit = staticHeadFallbackHits.get(pathname);
           if (getHit !== undefined) {
-            return {
-              kind: 'found',
-              route: getHit,
-              params: EMPTY_PARAMS,
-              matchedMethod: 'GET',
-            };
+            return getHit;
           }
         }
 
-        const hit = tree.findMatchFromString(upperMethod as HttpMethod, pathname, autoHead);
+        const hit = tree.findRouteMatchFromString(upperMethod as HttpMethod, pathname, autoHead);
         if (hit !== undefined) {
-          return {
-            kind: 'found',
-            route: hit.stored.route,
-            params: hit.params,
-            matchedMethod: hit.matchedMethod,
-          };
+          return hit;
         }
 
         const allowedMethods = tree.collectAllowedMethodsFromString(pathname, autoHead);
@@ -255,14 +255,9 @@ export function createRouter<THandler = unknown, TMiddleware = unknown>(
           };
         }
       } else if (METHOD_SET.has(upperMethod)) {
-        const hit = tree.findMatchFromString(upperMethod as HttpMethod, pathname, autoHead);
+        const hit = tree.findRouteMatchFromString(upperMethod as HttpMethod, pathname, autoHead);
         if (hit !== undefined) {
-          return {
-            kind: 'found',
-            route: hit.stored.route,
-            params: hit.params,
-            matchedMethod: hit.matchedMethod,
-          };
+          return hit;
         }
         const allowedMethods = tree.collectAllowedMethodsFromString(pathname, autoHead);
         if (allowedMethods.length > 0) {
@@ -283,7 +278,7 @@ export function createRouter<THandler = unknown, TMiddleware = unknown>(
         }
       }
 
-      return { kind: 'not_found' };
+      return NOT_FOUND_RESULT;
     },
     routes() {
       return Object.freeze([...registeredRoutes]);

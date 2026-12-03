@@ -90,3 +90,61 @@ const health = await harness.health();
 assert.equal(health.status, 'ok');
 await harness.shutdown();
 ```
+
+## 3. Kernel `prepare()` / `resolve()`, Module `controllers` & Ergonomic Primitives
+
+Call `kernel.prepare()` to wire DI synchronously before `kernel.start()` async I/O, resolve tokens directly via `kernel.resolve()`, co-locate `controllers` and typed `metadata` inside `defineModule()`, type `createEventDispatcher()` with plain TypeScript `interface` maps, and pass issue arrays straight to `ValidationError`:
+
+```ts forge-example
+import assert from 'node:assert/strict';
+import {
+  ValidationError,
+  createEventDispatcher,
+  createKernel,
+  createToken,
+  defineModule,
+} from '@forge-fr/core';
+
+interface BillingEvents {
+  'invoice.paid': { invoiceId: number; total: number };
+}
+
+interface ModuleRoutesMeta {
+  readonly prefix: string;
+}
+
+const ClockToken = createToken<() => number>('billing.clock');
+class BillingController {
+  public readonly basePath = '/billing';
+}
+
+const BillingModule = defineModule<ModuleRoutesMeta>({
+  name: 'billing',
+  providers: [{ token: ClockToken, useValue: () => 1_700_000_000 }],
+  exports: [ClockToken],
+  controllers: [BillingController],
+  metadata: { prefix: '/v1/billing' },
+});
+
+const kernel = createKernel({ modules: [BillingModule] });
+await kernel.prepare();
+
+assert.equal(kernel.has(ClockToken), true);
+assert.equal(kernel.resolve(ClockToken)(), 1_700_000_000);
+assert.deepEqual(BillingModule.controllers, [BillingController]);
+assert.equal(BillingModule.metadata?.prefix, '/v1/billing');
+
+const events = createEventDispatcher<BillingEvents>();
+let capturedId = 0;
+events.on('invoice.paid', (payload) => {
+  capturedId = payload.invoiceId;
+});
+await events.emit('invoice.paid', { invoiceId: 42, total: 99 });
+assert.equal(capturedId, 42);
+
+const err = new ValidationError('Invalid fields', ['email is required', 'amount > 0']);
+assert.deepEqual(err.details, ['email is required', 'amount > 0']);
+
+await kernel.dispose();
+```
+

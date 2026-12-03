@@ -1,3 +1,5 @@
+import http from 'node:http';
+import { createRequire } from 'node:module';
 import { Bench } from 'tinybench';
 import {
   createContainer,
@@ -7,11 +9,18 @@ import {
   defineModule,
 } from '../../packages/core/dist/index.js';
 import {
+  createElysiaBenchmarkApp,
+  createExpressBenchmarkApp,
   createFastifyBenchmarkApp,
   createForgeBenchmarkApp,
   createForgeBenchmarkRouter,
   createHonoBenchmarkApp,
+  createNestFastifyBenchmarkApp,
 } from '../lib/apps.mjs';
+
+const requireFromRoot = createRequire(import.meta.url);
+const requireFromFastify = createRequire(requireFromRoot.resolve('fastify/package.json'));
+const lightMyRequest = requireFromFastify('light-my-request');
 
 function round4(value) {
   return Math.round(value * 10000) / 10000;
@@ -40,6 +49,10 @@ export async function runMicrobenchmarks() {
   const honoApp = createHonoBenchmarkApp();
   const fastifyApp = createFastifyBenchmarkApp();
   await fastifyApp.ready();
+  const elysiaApp = createElysiaBenchmarkApp();
+  const nestApp = await createNestFastifyBenchmarkApp();
+  const nestFastify = nestApp.getHttpAdapter().getInstance();
+  const expressApp = createExpressBenchmarkApp();
 
   // 1. Direct Router & In-Process Dispatch Microbenchmarks
   const routerBench = new Bench({ warmupTime: 200, time: 500 });
@@ -61,6 +74,18 @@ export async function runMicrobenchmarks() {
     .add('Fastify In-Process Static JSON (app.inject)', async () => {
       const res = await fastifyApp.inject({ method: 'GET', url: '/json' });
       if (res.statusCode !== 200) throw new Error('Unexpected status');
+    })
+    .add('Elysia In-Process Static JSON (app.handle)', async () => {
+      const res = await elysiaApp.handle(new Request('http://localhost/json'));
+      if (res.status !== 200) throw new Error('Unexpected status');
+    })
+    .add('NestJS (Fastify) In-Process Static JSON (inject)', async () => {
+      const res = await nestFastify.inject({ method: 'GET', url: '/json' });
+      if (res.statusCode !== 200) throw new Error('Unexpected status');
+    })
+    .add('Express In-Process Static JSON (inject)', async () => {
+      const res = await lightMyRequest(expressApp, { method: 'GET', url: '/json' });
+      if (res.statusCode !== 200) throw new Error('Unexpected status');
     });
 
   await routerBench.run();
@@ -78,6 +103,18 @@ export async function runMicrobenchmarks() {
     })
     .add('Fastify 5-Hook Chain (/mw/ping)', async () => {
       const res = await fastifyApp.inject({ method: 'GET', url: '/mw/ping' });
+      if (res.statusCode !== 200) throw new Error('Unexpected status');
+    })
+    .add('Elysia 5-Hook Chain (/mw/ping)', async () => {
+      const res = await elysiaApp.handle(new Request('http://localhost/mw/ping'));
+      if (res.status !== 200) throw new Error('Unexpected status');
+    })
+    .add('NestJS (Fastify) 5-Middleware Chain (/mw/ping)', async () => {
+      const res = await nestFastify.inject({ method: 'GET', url: '/mw/ping' });
+      if (res.statusCode !== 200) throw new Error('Unexpected status');
+    })
+    .add('Express 5-Middleware Chain (/mw/ping)', async () => {
+      const res = await lightMyRequest(expressApp, { method: 'GET', url: '/mw/ping' });
       if (res.statusCode !== 200) throw new Error('Unexpected status');
     })
     .add('ForgeJS Zod Validated POST (/items)', async () => {
@@ -108,10 +145,42 @@ export async function runMicrobenchmarks() {
         payload: { name: 'widget', count: 3 },
       });
       if (res.statusCode !== 200) throw new Error('Unexpected status');
+    })
+    .add('Elysia Zod Validated POST (/items)', async () => {
+      const res = await elysiaApp.handle(
+        new Request('http://localhost/items', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{"name":"widget","count":3}',
+        }),
+      );
+      if (res.status !== 200) throw new Error('Unexpected status');
+    })
+    .add('NestJS (Fastify) Zod Validated POST (/items)', async () => {
+      const res = await nestFastify.inject({
+        method: 'POST',
+        url: '/items',
+        headers: { 'content-type': 'application/json' },
+        payload: { name: 'widget', count: 3 },
+      });
+      if (res.statusCode !== 200) throw new Error('Unexpected status');
+    })
+    .add('Express Zod Validated POST (/items)', async () => {
+      const res = await lightMyRequest(expressApp, {
+        method: 'POST',
+        url: '/items',
+        headers: { 'content-type': 'application/json' },
+        payload: { name: 'widget', count: 3 },
+      });
+      if (res.statusCode !== 200) throw new Error('Unexpected status');
     });
 
   await middlewareBench.run();
 
+  Object.setPrototypeOf(Object.getPrototypeOf(expressApp.request), http.IncomingMessage.prototype);
+  Object.setPrototypeOf(Object.getPrototypeOf(expressApp.response), http.ServerResponse.prototype);
+
+  await nestApp.close();
   await fastifyApp.close();
   await forgeApp.dispose();
 

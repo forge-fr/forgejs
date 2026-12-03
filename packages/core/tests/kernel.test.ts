@@ -243,4 +243,57 @@ describe('@forge-fr/core — 7-Stage Application Kernel Lifecycle', () => {
     await expect(kernel.start()).rejects.toThrow(LifecycleError);
     expect(() => kernel.createRequestScope()).toThrow(LifecycleError);
   });
+
+  it('wires DI container during kernel.prepare() and provides direct kernel.resolve() delegations', async () => {
+    interface Greeter {
+      greet(name: string): string;
+    }
+    const GreeterToken = createToken<Greeter>('Greeter');
+    const UnknownToken = createToken<string>('Unknown');
+
+    const GreetingModule = defineModule({
+      name: 'GreetingModule',
+      providers: [
+        {
+          token: GreeterToken,
+          useValue: { greet: (name: string) => `Hello, ${name}!` },
+        },
+      ],
+      exports: [GreeterToken],
+    });
+
+    const kernel = createKernel({
+      logger: createNoopLogger(),
+      modules: [GreetingModule],
+    });
+
+    // Before prepare(), state is created and providers are not yet compiled into container
+    expect(kernel.state).toBe('created');
+    expect(kernel.has(GreeterToken)).toBe(false);
+
+    // Call prepare() to compile modules and wire DI container without starting I/O
+    await kernel.prepare();
+    expect(kernel.state).toBe('registered');
+
+    // Direct resolve delegations on kernel
+    expect(kernel.has(GreeterToken)).toBe(true);
+    expect(kernel.has(UnknownToken)).toBe(false);
+
+    const greeter = kernel.resolve(GreeterToken);
+    expect(greeter.greet('Forge')).toBe('Hello, Forge!');
+
+    expect(kernel.resolveOptional(GreeterToken)?.greet('World')).toBe('Hello, World!');
+    expect(kernel.resolveOptional(UnknownToken)).toBeUndefined();
+
+    // prepare() is idempotent if called again
+    await kernel.prepare();
+    expect(kernel.state).toBe('registered');
+
+    // kernel can smoothly proceed to start() after prepare()
+    await kernel.start();
+    expect(kernel.state).toBe('ready');
+
+    await kernel.dispose();
+    expect(kernel.state).toBe('disposed');
+  });
 });

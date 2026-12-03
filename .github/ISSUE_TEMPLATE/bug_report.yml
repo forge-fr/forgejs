@@ -33,6 +33,10 @@ body:
         - "@forge-fr/queue"
         - "@forge-fr/storage"
         - "@forge-fr/openapi"
+        - "@forge-fr/client"
+        - "@forge-fr/webhooks"
+        - "@forge-fr/mail"
+        - "@forge-fr/ai"
         - "@forge-fr/cli"
         - "Multiple / Cross-package"
     validations:

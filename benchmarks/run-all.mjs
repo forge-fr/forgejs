@@ -7,7 +7,15 @@ import { detectRuntimeMetadata, median, round2, runKeepAliveLoad } from './lib/s
 import { runMicrobenchmarks } from './suites/microbenchmarks.mjs';
 
 const BENCH_DIR = path.dirname(fileURLToPath(import.meta.url));
-const FRAMEWORKS = ['forgejs', 'hono', 'fastify'];
+const FRAMEWORKS = ['forgejs', 'hono', 'fastify', 'elysia', 'nestjs', 'express'];
+const FRAMEWORK_LABELS = {
+  forgejs: 'forgejs',
+  hono: 'hono',
+  fastify: 'fastify',
+  elysia: 'elysia',
+  nestjs: 'nestjs (fastify)',
+  express: 'express',
+};
 const COLD_START_RUNS = 5;
 
 const HTTP_SCENARIOS = [
@@ -154,7 +162,7 @@ function formatMarkdownReport(allResults) {
       `## Runtime: ${metadata.runtime === 'node' ? `Node.js ${metadata.runtimeVersion}` : `Bun ${metadata.runtimeVersion}`}`,
       '',
       `- **OS / CPU / RAM:** ${metadata.os} · ${metadata.cpuCores} vCPU (${metadata.cpuModel}) · ${metadata.totalMemoryMb} MB`,
-      `- **Versions:** ForgeJS \`${metadata.versions.forgejs}\` · Hono \`${metadata.versions.hono}\` (\`@hono/node-server ${metadata.versions.honoNodeServer}\`) · Fastify \`${metadata.versions.fastify}\` · Zod \`${metadata.versions.zod}\` · Tinybench \`${metadata.versions.tinybench}\``,
+      `- **Versions:** ForgeJS \`${metadata.versions.forgejs}\` · Hono \`${metadata.versions.hono}\` (\`@hono/node-server ${metadata.versions.honoNodeServer}\`) · Fastify \`${metadata.versions.fastify}\` · Elysia \`${metadata.versions.elysia}\` · NestJS Fastify \`${metadata.versions.nestjs}\` (\`@nestjs/platform-fastify ${metadata.versions.nestjsFastify}\`) · Express \`${metadata.versions.express}\` · Zod \`${metadata.versions.zod}\` · Tinybench \`${metadata.versions.tinybench}\``,
       '',
       '### 1. Live Loopback HTTP Throughput & Latency (`concurrency = 24`, `warmup = 600ms`, `duration = 1200ms`)',
       '',
@@ -165,8 +173,9 @@ function formatMarkdownReport(allResults) {
     for (const scenario of Object.values(httpLoad)) {
       for (const fw of FRAMEWORKS) {
         const s = scenario.frameworks[fw];
+        if (!s) continue;
         lines.push(
-          `| ${scenario.label} | **${fw}** | ${s.rps.toLocaleString('en-US')} | ${s.totalRequests.toLocaleString('en-US')} | ${s.failedRequests} | ${s.p50Ms} | ${s.p95Ms} | ${s.p99Ms} |`,
+          `| ${scenario.label} | **${FRAMEWORK_LABELS[fw] ?? fw}** | ${s.rps.toLocaleString('en-US')} | ${s.totalRequests.toLocaleString('en-US')} | ${s.failedRequests} | ${s.p50Ms} | ${s.p95Ms} | ${s.p99Ms} |`,
         );
       }
     }
@@ -180,8 +189,9 @@ function formatMarkdownReport(allResults) {
     );
     for (const fw of FRAMEWORKS) {
       const p = probes[fw];
+      if (!p) continue;
       lines.push(
-        `| **${fw}** | ${p.coldStartMedianMs} | ${p.coldStartMinMs}–${p.coldStartMaxMs} | ${p.idleRssMb} | ${p.idleHeapUsedMb} | ${p.loadedRssMb} | ${p.loadedHeapUsedMb} |`,
+        `| **${FRAMEWORK_LABELS[fw] ?? fw}** | ${p.coldStartMedianMs} | ${p.coldStartMinMs}–${p.coldStartMaxMs} | ${p.idleRssMb} | ${p.idleHeapUsedMb} | ${p.loadedRssMb} | ${p.loadedHeapUsedMb} |`,
       );
     }
 
@@ -214,8 +224,11 @@ async function main() {
   );
 
   const microbenchmarks = await runMicrobenchmarks();
+  console.error('  ✓ in-process microbenchmarks complete');
   const httpLoad = await runHttpLoadSuite(metadata.runtime);
+  console.error('  ✓ live HTTP load suite complete');
   const probes = runIsolatedProbes(metadata.runtime);
+  console.error('  ✓ isolated cold-start/memory probes complete');
 
   const resultsJsonPath = path.join(BENCH_DIR, 'results.json');
   let combined = {};
@@ -242,16 +255,12 @@ async function main() {
     JSON.stringify({
       runtime: metadata.runtime,
       runtimeVersion: metadata.runtimeVersion,
-      httpStaticRps: {
-        forgejs: httpLoad.static_json.frameworks.forgejs.rps,
-        hono: httpLoad.static_json.frameworks.hono.rps,
-        fastify: httpLoad.static_json.frameworks.fastify.rps,
-      },
-      coldStartMedianMs: {
-        forgejs: probes.forgejs.coldStartMedianMs,
-        hono: probes.hono.coldStartMedianMs,
-        fastify: probes.fastify.coldStartMedianMs,
-      },
+      httpStaticRps: Object.fromEntries(
+        FRAMEWORKS.map((fw) => [fw, httpLoad.static_json.frameworks[fw].rps]),
+      ),
+      coldStartMedianMs: Object.fromEntries(
+        FRAMEWORKS.map((fw) => [fw, probes[fw].coldStartMedianMs]),
+      ),
     }),
   );
 }

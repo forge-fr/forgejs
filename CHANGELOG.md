@@ -5,6 +5,57 @@ All notable changes to ForgeJS will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Documentation Hygiene, Website & Repo Status Reconciliation
+- **Single Source of Truth Across All 25 Packages & 15 Official Plugins:** Reconciled `README.md`, `CHANGELOG.md`, `docs/README.md`, `IMPLEMENTATION_STATUS.md`, `TEST_RESULTS.md`, `KNOWN_ISSUES.md`, `DOCUMENTATION_STATUS.md`, `WEBSITE_IMPLEMENTATION_STATUS.md`, website SEO/metadata/pages, `public/llms*.txt`, and packaging test suites (`tests/packaging/github-{packages,sync}.test.ts`) to reflect all 25 `@forge-fr/*` packages (`20/25` zero third-party runtime deps), `75/75` architecture boundary checks, and 6 deploy-ready starter templates in `examples/`.
+- **Website Showcase Updates:** Added Deploy-Ready Starter Templates (`examples/`) cards on `/ecosystem`, updated Core Capabilities & Architecture Layers on the landing page for `@forge-fr/client`, multi-engine Edge DB/Cache/Storage, horizontal Realtime scaling, and `@forge-fr/webhooks`/`@forge-fr/mail`/`@forge-fr/ai`, and refreshed `/llms.txt` & `/llms-full.txt`.
+
+### Deploy-Ready Starter Templates (`examples/`)
+- **Six Complete Runnable Starters (`examples/README.md`, `tests/examples/starters.test.ts`):** Added real deploy-ready reference backends with multi-stage Dockerfiles, `wrangler.toml`, Docker Compose stacks, `.env.example`, and automated smoke tests:
+  - `examples/node-docker-api` — Node.js 22 multi-stage Alpine Docker production REST API with `/health/ready`, security middleware, and OpenAPI 3.1.
+  - `examples/cloudflare-workers-d1-drizzle` — Cloudflare Workers Edge backend with D1 SQLite migrations, Drizzle ORM, Cloudflare KV cache, and R2 storage.
+  - `examples/bun-postgres-queue-worker` — Dual-process Bun 1.4+ HTTP API + PostgreSQL `FOR UPDATE SKIP LOCKED` background queue worker.
+  - `examples/realtime-chat-cluster` — Multi-node WebSocket + SSE chat cluster using `RealtimeRoomHub` and Redis Pub/Sub backplane.
+  - `examples/production-saas-webhooks-mail` — Multi-tenant SaaS starter with Stripe/GitHub HMAC-SHA256 webhook verification, transactional email templates, and RBAC.
+  - `examples/ai-streaming-rpc-fullstack` — End-to-end typed AI copilot combining `@forge-fr/ai` SSE token streaming/tools with `@forge-fr/client` RPC.
+
+### Production Ecosystem Plugins (`@forge-fr/webhooks`, `@forge-fr/mail`, `@forge-fr/ai`)
+- **Webhooks (`@forge-fr/webhooks`, package #23 of 25):** Added zero-dependency Web Crypto HMAC-SHA256 verification presets (`stripe`, `github`, `standard`, custom), replay-window checks, idempotency stores, HTTP middleware, signed outbound delivery with exponential retries, and DI plugin (`createWebhooksPlugin`).
+- **Transactional Mailer (`@forge-fr/mail`, package #24 of 25):** Added zero-dependency Fetch-native drivers for Resend, Postmark, SendGrid, Console, and Memory/Test, typed template registry with HTML escaping & CRLF header-injection blocking, and DI plugin (`createMailPlugin`).
+- **AI & LLM Streaming (`@forge-fr/ai`, package #25 of 25):** Added zero-dependency Fetch/Streams drivers for OpenAI, Anthropic, Gemini, and deterministic Mock testing, SSE token streaming (`streamText`, `toSseResponse`), automatic tool-calling loops, Standard Schema structured JSON output (`generateObject`), and DI plugin (`createAiPlugin`).
+
+### Horizontal Scaling for Realtime (`@forge-fr/http`)
+- **Distributed `RealtimeRoomHub` & Backplane Adapters (`@forge-fr/http/realtime`):** Added multi-node WebSocket/SSE room fan-out, distributed presence synchronization with TTL expiry & heartbeats, zero-dependency `createRedisPubSubAdapter` (`RedisPubSubClientLike`) and `createBroadcastBackplane`, backpressure buffer guards, and clean node drain on shutdown.
+
+### Multi-Engine Database Drivers & Edge-Native Storage/Cache (`@forge-fr/database`, `@forge-fr/cache`, `@forge-fr/storage`)
+- **Multi-Engine SQL Drivers (`@forge-fr/database`):** Added SQLite/LibSQL/Turso (`createLibSqlAdapter`), Cloudflare D1 (`createD1Adapter`), MySQL/PlanetScale (`createMysqlAdapter`), and Neon HTTP (`createNeonHttpAdapter`) drivers with unified `DatabaseAdapter` lifecycle, health probes, transactions, and normalized error taxonomy.
+- **Edge-Native Cache & Storage (`@forge-fr/cache`, `@forge-fr/storage`):** Added Cloudflare KV (`createCloudflareKvCacheAdapter`) and Upstash Redis REST (`createUpstashRedisCacheAdapter`) cache adapters, plus Cloudflare R2 (`createR2StorageAdapter`) object storage with MIME & magic-byte validation.
+
+### End-to-End Type-Safe RPC Client (`@forge-fr/client`, package #22 of 25)
+- **Zero-Codegen Typed RPC (`@forge-fr/client`):** Added shared route contract builders (`defineContract`, `defineRoute`), server registration bridge (`mountContract`), typed proxy/fetch client (`createForgeClient`) with full inference for params, query, headers, JSON bodies, and responses, `ForgeClientError` envelopes, retries, timeouts, and interceptors across Browser, Node.js, Bun, and Edge.
+
+### Bun Hot-Path Body Optimization & 6-Framework Benchmark Refresh
+- **Bounded Body Single-Chunk Fast Path (`@forge-fr/http`):** Unrolled single-chunk stream reading (`readBoundedBytesCore`) and removed extra `async` wrapper allocations in `readBoundedTextWithLimit`, `readBoundedJsonBodyUnchecked`, and `_readValidationBody`.
+- **Backslash-Safe JSON Guard & Custom-Limit Native Parsing (`@forge-fr/http`):** Added `hasPossibleForbiddenKeyInJsonText` ASCII string pre-scan and enabled native `request.json()` fast path for trusted `node`/`bun` requests when `Content-Length <= maxBodyBytes` even with non-default route limits (`80,480 ops/s` Zod Validated POST in-process on Bun `1.4.4`; `11.23 ms` p99 live HTTP latency).
+- **`BunAdapter` Static Route Dispatch Verification (`@forge-fr/bun`):** Confirmed `staticRoutes: true` default via isolated subprocess A/B benchmarking (`+3.7%` throughput over `staticRoutes: false`).
+- **Expanded 6-Framework Benchmark Suite (`benchmarks/run-all.mjs`, `benchmarks/RESULTS.md`):** Added **Elysia `^1.4.32`**, **NestJS Fastify `^12.6.3`**, and **Express `^4.21.2`** alongside Hono and Fastify across Node.js `v22.23.5` and Bun `1.4.4` (ForgeJS achieves `#1` in-process across all 3 suites on Node 22 at `306,148 ops/s` Static JSON, `#1` Node 22 live HTTP 5-Middleware at `4,625.94 req/s`, `#1` Bun 1.4.4 live HTTP Param+Query at `6,534.87 req/s`, and lowest Bun loaded RSS at `194.64 MB`).
+
+### Tahap 3 — Packaging Hygiene & Workspace Validation
+- **Explicit `./package.json` Export (`@forge-fr/*`):** Added `"./package.json": "./package.json"` to the `exports` map across all 21 workspace `packages/*/package.json` manifests so tooling, bundlers, and version-inspection scripts never encounter `ERR_PACKAGE_PATH_NOT_EXPORTED`.
+- **Workspace & Tarball Validators (`scripts/verify-workspace.mjs`, `scripts/verify-packaging.mjs`, `tests/packaging/packaging.test.ts`):** Enforced `exports["./package.json"] === "./package.json"` across all 21 packages and verified resolution via `import.meta.resolve('@forge-fr/core/package.json')` (ESM) and `require('@forge-fr/core/package.json')` (CJS `require(esm)`).
+
+### Tahap 2 — Node / Express Bridge & Node Multipart Streaming
+- **Node / Express Bridge (`@forge-fr/node`):** Added `toNodeHandler(appOrFetch, options?)` and `createNodeMiddleware(appOrFetch, options?)` (`ToNodeHandlerOptions`, `NodeHttpHandler`) bridging `ForgeHttpApp` or Web Standard `FetchHandler` directly to Node.js `http.createServer`, Express, Connect, and `vite.middlewares` with full async error forwarding (`next(err)`), request body conversion, and downstream route fallback via `onNotFound: 'next'`.
+- **Node Multipart Streaming & One-Liner Parsing (`@forge-fr/http`):** Added `readNodeMultipartStream(req, options?)` and `parseNodeMultipart(req, options?)` (`nodeRequestToWebRequest`, `type NodeIncomingMessageLike`, `type ParsedNodeMultipart`) to parse and stream RFC 7578 multipart uploads directly from Node `IncomingMessage` or Express `req` with bounded buffer memory, filename sanitization, extension allowlisting, and automated magic-byte verification, while maintaining 100% zero-Node Edge portability across WinterCG, Deno, Bun, and Cloudflare Workers.
+
+### Tahap 1 — Core & Authorization Primitives Hardening
+- **Generic `EventMap` Constraint (`@forge-fr/core`):** Broadened `EventMap` to `object` and updated generic constraints on `EventDispatcher<TEvents extends object>` and `createEventDispatcher<TEvents extends object>`, allowing developers to define event maps using TypeScript `interface` without TS2344 index signature errors.
+- **Ergonomic `ValidationError` & `ForgeErrorOptions` Details (`@forge-fr/core`):** Broadened `details?: ErrorDetails` (`Record<string, unknown> | readonly unknown[]`), allowing Zod issue arrays (`zodError.issues`) or string lists to be passed directly into `ValidationError` without manual object wrappers.
+- **First-Class `controllers` & Generic Metadata in `defineModule` (`@forge-fr/core`):** Added optional `controllers?: readonly unknown[]` and generic `TMeta` metadata (`ModuleDefinition<TMeta>`, `ForgeModule<TMeta>`) preserved on frozen module instances, keeping modules as the single source of truth for DI, controllers, and routing.
+- **Kernel Lifecycle Preparation & Direct Delegation (`@forge-fr/core`):** Added `kernel.prepare()` to run configuration and registration (wiring DI container without starting network/IO listeners) and direct delegate methods `kernel.resolve()`, `kernel.resolveOptional()`, and `kernel.has()`.
+- **Numeric IDs & Custom Error Messages (`@forge-fr/authorization`):** Supported `string | number` integer IDs (SQL primary keys) in `Actor.subject`, `Actor.tenantId`, `OwnedResource` (`ownerId`, `userId`, `createdBy`), and `TenantScopedResource` (`tenantId`); added `message?: string` in `OwnershipOptions` and `TenantGuardOptions` so `assertOwnership()` and `assertTenantIsolation()` can throw custom forbidden error messages.
+
 ## [1.0.0] — 2026-11-27
 
 ### General Availability Release — Milestones 1–7 Production-Readiness Roadmap Complete (`@forge-fr/*`)

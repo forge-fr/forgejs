@@ -1,7 +1,7 @@
 {
   "name": "@forge-fr/http",
   "version": "1.0.0",
-  "description": "Web Standards HTTP engine for ForgeJS with ForgeContext, deterministic tiered middleware, bounded body/multipart parsers, content negotiation, SSE/streaming, and request-scoped DI.",
+  "description": "Web Standards HTTP engine for ForgeJS with ForgeContext, tiered middleware, bounded body/multipart parsers, SSE/WebSocket RealtimeHub with multi-node pub/sub (Redis, Redis Streams, PostgreSQL LISTEN/NOTIFY, NATS, Durable Objects, BroadcastChannel), and cluster presence.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -16,7 +16,8 @@
       "types": "./dist/realtime.d.ts",
       "import": "./dist/realtime.js",
       "default": "./dist/realtime.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -34,6 +35,11 @@
     "web-standards",
     "middleware",
     "sse",
+    "websocket",
+    "realtime",
+    "pubsub",
+    "durable-objects",
+    "nats",
     "typescript",
     "bun",
     "nodejs"

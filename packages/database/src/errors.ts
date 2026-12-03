@@ -130,7 +130,10 @@ export class DatabaseTimeoutError extends DatabaseError {
 
 interface DriverErrorLike {
   readonly code?: unknown;
+  readonly extendedCode?: unknown;
+  readonly errno?: unknown;
   readonly sqlState?: unknown;
+  readonly sqlstate?: unknown;
   readonly constraint_name?: unknown;
   readonly constraint?: unknown;
   readonly table_name?: unknown;
@@ -138,6 +141,7 @@ interface DriverErrorLike {
   readonly column_name?: unknown;
   readonly column?: unknown;
   readonly message?: unknown;
+  readonly name?: unknown;
 }
 
 const CONNECTION_CODES = new Set([
@@ -159,9 +163,63 @@ const CONNECTION_CODES = new Set([
   'CONNECTION_CLOSED',
   'CONNECTION_ENDED',
   'CONNECTION_DESTROYED',
+  'PROTOCOL_CONNECTION_LOST',
+  'PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR',
+  'ER_CON_COUNT_ERROR',
+  'ER_ACCESS_DENIED_ERROR',
+  'SQLITE_CANTOPEN',
+  'SQLITE_IOERR',
+  'SQLITE_PROTOCOL',
 ]);
 
-const TIMEOUT_CODES = new Set(['57014', '55P03', 'CONNECT_TIMEOUT', 'ETIMEDOUT', 'STATEMENT_TIMEOUT']);
+const TIMEOUT_CODES = new Set([
+  '57014',
+  '55P03',
+  'CONNECT_TIMEOUT',
+  'ETIMEDOUT',
+  'STATEMENT_TIMEOUT',
+  'PROTOCOL_SEQUENCE_TIMEOUT',
+  'ER_QUERY_INTERRUPTED',
+  'SQLITE_INTERRUPT',
+]);
+
+const UNIQUE_CODES = new Set([
+  '23505',
+  'ER_DUP_ENTRY',
+  'SQLITE_CONSTRAINT_UNIQUE',
+  'SQLITE_CONSTRAINT_PRIMARYKEY',
+]);
+
+const FOREIGN_KEY_CODES = new Set([
+  '23503',
+  'ER_NO_REFERENCED_ROW',
+  'ER_ROW_IS_REFERENCED',
+  'ER_ROW_IS_REFERENCED_2',
+  'ER_NO_REFERENCED_ROW_2',
+  'SQLITE_CONSTRAINT_FOREIGNKEY',
+]);
+
+const NOT_NULL_CODES = new Set([
+  '23502',
+  'ER_BAD_NULL_ERROR',
+  'ER_NO_DEFAULT_FOR_FIELD',
+  'SQLITE_CONSTRAINT_NOTNULL',
+]);
+
+const CHECK_CODES = new Set([
+  '23514',
+  'ER_CHECK_CONSTRAINT_VIOLATED',
+  'SQLITE_CONSTRAINT_CHECK',
+]);
+
+const SERIALIZATION_CODES = new Set([
+  '40001',
+  '40P01',
+  'ER_LOCK_DEADLOCK',
+  'ER_LOCK_WAIT_TIMEOUT',
+  'SQLITE_BUSY',
+  'SQLITE_LOCKED',
+]);
 
 function readStringField(obj: DriverErrorLike, ...keys: (keyof DriverErrorLike)[]): string | undefined {
   for (const key of keys) {
@@ -173,6 +231,10 @@ function readStringField(obj: DriverErrorLike, ...keys: (keyof DriverErrorLike)[
   return undefined;
 }
 
+function readNumericErrno(obj: DriverErrorLike): number | undefined {
+  return typeof obj.errno === 'number' && Number.isInteger(obj.errno) ? obj.errno : undefined;
+}
+
 export function normalizeDatabaseError(error: unknown): DatabaseError {
   if (error instanceof DatabaseError) {
     return error;
@@ -181,42 +243,96 @@ export function normalizeDatabaseError(error: unknown): DatabaseError {
   const errObj: DriverErrorLike =
     typeof error === 'object' && error !== null ? (error as DriverErrorLike) : {};
 
-  const rawCode = readStringField(errObj, 'code', 'sqlState');
+  const extendedCode = readStringField(errObj, 'extendedCode');
+  const rawCode = readStringField(errObj, 'code', 'sqlState', 'sqlstate');
+  const effectiveCode = extendedCode ?? rawCode;
+  const errno = readNumericErrno(errObj);
   const constraint = readStringField(errObj, 'constraint_name', 'constraint');
   const table = readStringField(errObj, 'table_name', 'table');
   const column = readStringField(errObj, 'column_name', 'column');
   const rawMessage =
     readStringField(errObj, 'message') ??
     (error instanceof Error ? error.message : 'Database operation failed');
+  const errName = readStringField(errObj, 'name');
+
+  const sqlStateCandidate =
+    readStringField(errObj, 'sqlState', 'sqlstate') ??
+    (rawCode !== undefined && rawCode.length === 5 ? rawCode : undefined);
 
   const baseOptions: DatabaseErrorOptions = {
     cause: error,
-    ...(rawCode !== undefined && rawCode.length === 5 ? { sqlState: rawCode } : {}),
-    ...(rawCode !== undefined ? { driverCode: rawCode } : {}),
+    ...(sqlStateCandidate !== undefined && sqlStateCandidate.length === 5
+      ? { sqlState: sqlStateCandidate }
+      : {}),
+    ...(effectiveCode !== undefined
+      ? { driverCode: effectiveCode }
+      : errno !== undefined
+        ? { driverCode: String(errno) }
+        : {}),
     ...(constraint !== undefined ? { constraint } : {}),
     ...(table !== undefined ? { table } : {}),
     ...(column !== undefined ? { column } : {}),
   };
 
-  if (rawCode === '23505') {
+  if (
+    (effectiveCode !== undefined && UNIQUE_CODES.has(effectiveCode)) ||
+    (rawCode !== undefined && UNIQUE_CODES.has(rawCode)) ||
+    errno === 1062 ||
+    /UNIQUE constraint failed|PRIMARY KEY constraint failed/i.test(rawMessage)
+  ) {
     return new DatabaseUniqueViolationError('Unique constraint violation', baseOptions);
   }
-  if (rawCode === '23503') {
+  if (
+    (effectiveCode !== undefined && FOREIGN_KEY_CODES.has(effectiveCode)) ||
+    (rawCode !== undefined && FOREIGN_KEY_CODES.has(rawCode)) ||
+    errno === 1216 ||
+    errno === 1217 ||
+    errno === 1451 ||
+    errno === 1452 ||
+    /FOREIGN KEY constraint failed/i.test(rawMessage)
+  ) {
     return new DatabaseForeignKeyViolationError('Foreign key constraint violation', baseOptions);
   }
-  if (rawCode === '23502') {
+  if (
+    (effectiveCode !== undefined && NOT_NULL_CODES.has(effectiveCode)) ||
+    (rawCode !== undefined && NOT_NULL_CODES.has(rawCode)) ||
+    errno === 1048 ||
+    errno === 1364 ||
+    /NOT NULL constraint failed/i.test(rawMessage)
+  ) {
     return new DatabaseNotNullViolationError('Not-null constraint violation', baseOptions);
   }
-  if (rawCode === '23514') {
+  if (
+    (effectiveCode !== undefined && CHECK_CODES.has(effectiveCode)) ||
+    (rawCode !== undefined && CHECK_CODES.has(rawCode)) ||
+    errno === 3819 ||
+    /CHECK constraint failed/i.test(rawMessage)
+  ) {
     return new DatabaseCheckViolationError('Check constraint violation', baseOptions);
   }
-  if (rawCode === '40001' || rawCode === '40P01') {
+  if (
+    (effectiveCode !== undefined && SERIALIZATION_CODES.has(effectiveCode)) ||
+    (rawCode !== undefined && SERIALIZATION_CODES.has(rawCode)) ||
+    errno === 1213 ||
+    errno === 1205 ||
+    /database is locked|SQLITE_BUSY|SQLITE_LOCKED/i.test(rawMessage)
+  ) {
     return new DatabaseSerializationError('Transaction serialization or deadlock failure', baseOptions);
   }
-  if (rawCode !== undefined && TIMEOUT_CODES.has(rawCode)) {
+  if (
+    (effectiveCode !== undefined && TIMEOUT_CODES.has(effectiveCode)) ||
+    (rawCode !== undefined && TIMEOUT_CODES.has(rawCode)) ||
+    errName === 'TimeoutError'
+  ) {
     return new DatabaseTimeoutError('Database operation timed out', baseOptions);
   }
-  if (rawCode !== undefined && (CONNECTION_CODES.has(rawCode) || rawCode.startsWith('08'))) {
+  if (
+    (effectiveCode !== undefined &&
+      (CONNECTION_CODES.has(effectiveCode) || effectiveCode.startsWith('08'))) ||
+    (rawCode !== undefined && (CONNECTION_CODES.has(rawCode) || rawCode.startsWith('08'))) ||
+    errno === 1040 ||
+    errno === 1045
+  ) {
     return new DatabaseConnectionError('Database connection error', baseOptions);
   }
 

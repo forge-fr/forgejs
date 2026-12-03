@@ -1,8 +1,10 @@
+export type ErrorDetails = Record<string, unknown> | readonly unknown[];
+
 export interface ForgeErrorOptions {
   readonly code?: string;
   readonly statusCode?: number;
   readonly expose?: boolean;
-  readonly details?: Record<string, unknown>;
+  readonly details?: ErrorDetails;
   readonly cause?: unknown;
 }
 
@@ -16,7 +18,7 @@ export interface PublicErrorBody {
     readonly code: string;
     readonly message: string;
     readonly requestId?: string;
-    readonly details?: Record<string, unknown>;
+    readonly details?: ErrorDetails;
   };
 }
 
@@ -26,7 +28,7 @@ export class ForgeError extends Error {
   public readonly code: string;
   public readonly statusCode: number;
   public readonly expose: boolean;
-  public readonly details?: Record<string, unknown>;
+  public readonly details?: ErrorDetails;
   public readonly timestamp: string;
 
   public constructor(message: string, options: ForgeErrorOptions = {}) {
@@ -53,7 +55,7 @@ export class ForgeError extends Error {
       code: string;
       message: string;
       requestId?: string;
-      details?: Record<string, unknown>;
+      details?: ErrorDetails;
     } = {
       code: this.code,
       message: canExpose ? this.message : DEFAULT_PUBLIC_SERVER_MESSAGE,
@@ -85,7 +87,7 @@ export class ConfigurationError extends ForgeError {
 export class ValidationError extends ForgeError {
   public constructor(
     message = 'Validation failed',
-    details?: Record<string, unknown>,
+    details?: ErrorDetails,
     options: Omit<ForgeErrorOptions, 'code' | 'statusCode' | 'details'> = {},
   ) {
     super(message, {

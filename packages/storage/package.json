@@ -1,7 +1,7 @@
 {
   "name": "@forge-fr/storage",
   "version": "1.0.0",
-  "description": "Object storage contract with root-jailed traversal-safe local filesystem adapter, zero-dep Web Crypto SigV4 S3-compatible adapter, in-memory adapter, MIME/magic-byte validation, and ForgeJS plugin.",
+  "description": "Object storage contract with root-jailed traversal-safe local filesystem adapter, zero-dep Web Crypto SigV4 S3-compatible adapter, Edge-native Cloudflare R2 binding adapter, in-memory adapter, MIME/magic-byte validation, and ForgeJS plugin.",
   "type": "module",
   "sideEffects": false,
   "license": "MIT",
@@ -13,6 +13,8 @@
     "storage",
     "s3",
     "r2",
+    "cloudflare-r2",
+    "edge",
     "minio",
     "filesystem",
     "uploads",
@@ -25,7 +27,13 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./edge": {
+      "types": "./dist/edge.d.ts",
+      "import": "./dist/edge.js",
+      "default": "./dist/edge.js"
+    },
+    "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

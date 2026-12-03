@@ -196,13 +196,83 @@ assert.equal(cached.status, 304);
 await client.close();
 ```
 
-## 5. How ForgeJS Keeps Request Handling Fast
+## 5. Express / Vite Bridge & Node Multipart Uploads (`@forge-fr/node`, `@forge-fr/http`)
+
+Mount any `ForgeHttpApp` directly onto `node:http`, Express, or `vite.middlewares` using `toNodeHandler()` or `createNodeMiddleware()` (which automatically falls through to `next()` on `404`), and parse Node `IncomingMessage` multipart uploads with `parseNodeMultipart()` / `readNodeMultipartStream()` including automatic magic-byte verification:
+
+```ts forge-example
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
+import { createHttpApp, parseNodeMultipart } from '@forge-fr/http';
+import { createNodeMiddleware } from '@forge-fr/node';
+
+const forgeApp = createHttpApp();
+forgeApp.post('/api/upload', async (ctx) => {
+  const form = await ctx.body.multipart({
+    maxFileBytes: 1024 * 1024,
+    allowedExtensions: ['.png'],
+    verifyMagicBytes: true,
+  });
+  return ctx.json({ count: form.files.length, note: form.fields['note'] ?? '' });
+});
+await forgeApp.start();
+
+// Mount as Express / Connect / vite.middlewares bridge
+const middleware = createNodeMiddleware(forgeApp, { useOriginalUrl: true });
+const server = createServer((req, res) => {
+  void middleware(req, res, () => {
+    res.statusCode = 404;
+    res.end('fell-through-to-next');
+  });
+});
+
+await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+const addr = server.address();
+const port = typeof addr === 'object' && addr ? addr.port : 0;
+
+try {
+  const miss = await fetch(`http://127.0.0.1:${port}/unmatched`);
+  assert.equal(miss.status, 404);
+  assert.equal(await miss.text(), 'fell-through-to-next');
+
+  // Parse a Node IncomingMessage stream directly as a zero-dep Multer alternative
+  const boundary = 'forgeNodeBoundary';
+  const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+  const head = Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="note"\r\n\r\navatar\r\n` +
+      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="icon.png"\r\nContent-Type: image/png\r\n\r\n`,
+  );
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+  const stream = Readable.from([Buffer.concat([head, Buffer.from(pngHeader), tail])]) as unknown as Readable & {
+    headers: Record<string, string>;
+    method: string;
+    url: string;
+  };
+  stream.method = 'POST';
+  stream.url = '/upload';
+  stream.headers = { 'content-type': `multipart/form-data; boundary=${boundary}` };
+
+  const parsed = await parseNodeMultipart(stream, {
+    allowedExtensions: ['.png'],
+    verifyMagicBytes: true,
+  });
+  assert.equal(parsed.fields['note'], 'avatar');
+  assert.equal(parsed.files[0]?.name, 'icon.png');
+} finally {
+  server.close();
+  await forgeApp.close();
+}
+```
+
+## 6. How ForgeJS Keeps Request Handling Fast
 
 ForgeJS trims unnecessary per-request work at every step while staying 100% compatible with standard Web APIs:
 
 1. **Fast Static & Dynamic Routing (`@forge-fr/router`):** Exact static routes match in constant O(1) time before path cleanup, while dynamic routes reuse internal buffers to cut memory allocations.
 2. **Lazy Request Context (`@forge-fr/http`):** URL paths and query strings are read directly from `request.url` without creating heavy `URL` objects on every call. Extras like parsed headers, loggers, and `requestId` are created only when your handler actually uses them.
-3. **Runtime-Aware Response Helpers (`@forge-fr/http`):** `ctx.json()`, `ctx.text()`, `ctx.html()`, and `ctx.empty()` use lightweight response paths on Node.js and pre-built header presets on Bun, while always returning native `Response` instances where runtimes (like Cloudflare Workers) require them.
-4. **Cached Middleware Pipelines & Direct Zod Fast Path (`@forge-fr/http`, `@forge-fr/validation`):** Middleware pipelines are compiled once per route instead of rebuilt on each request. Synchronous Zod v4 schemas call `safeParse()` directly for extra speed, falling back cleanly to Standard Schema `validate()` for async checks, Valibot, ArkType, or custom validators.
-5. **Thin Native Adapters (`@forge-fr/node`, `@forge-fr/bun`):** The Node.js and Bun adapters stream directly to each runtime's native HTTP server with clean in-flight request tracking for zero-drop shutdowns.
+3. **Runtime-Aware Response Helpers (`@forge-fr/http`):** `ctx.json()`, `ctx.jsonString()` (for pre-serialized JSON strings without re-running `JSON.stringify`), `ctx.text()`, `ctx.html()`, and `ctx.empty()` use lightweight response paths on Node.js and native `Response.json()` / pre-built header presets on Bun, while always returning native `Response` instances where runtimes (like Cloudflare Workers) require them.
+4. **Cached Middleware Pipelines & Direct Zod Fast Path (`@forge-fr/http`, `@forge-fr/validation`):** Middleware pipelines are compiled once per route instead of rebuilt on each request. Synchronous Zod v4 schemas call `safeParse()` directly for extra speed alongside single-pass bounded body reading (`readBoundedJson`), falling back cleanly to Standard Schema `validate()` for async checks, Valibot, ArkType, or custom validators.
+5. **Thin Native Adapters (`@forge-fr/node`, `@forge-fr/bun`):** The Node.js adapter uses lazy `FastNodeRequest` views and `trySetNodeContentLength()` while `toNodeHandler()` / `createNodeMiddleware()` bridge seamlessly into Express, Connect, or `vite.middlewares`. On Bun, `createBunAdapter()` compiles parameterless routes directly into Bun's native `Bun.serve({ routes })` dispatch table (`staticRoutes: true` by default; pass `{ staticRoutes: false }` to opt out), and tracks in-flight requests via integer counters for zero-drop shutdowns.
+
 

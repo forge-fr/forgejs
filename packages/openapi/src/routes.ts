@@ -1,10 +1,11 @@
-import type { ForgeMiddleware, ForgeRouteHandler } from '@forge-fr/http';
+import type { ForgeMiddleware, ForgeRouteHandler, RouteHandlerResult } from '@forge-fr/http';
 import {
   getAttachedValidationSchemas,
   validatedHandler,
   type AnySchema,
   type HttpValidationOptions,
   type RouteValidationSchemas,
+  type TypedValidatedRouteHandler,
   type ValidatedRouteHandler,
 } from '@forge-fr/validation';
 import type { OpenApiRouteDoc } from './types.js';
@@ -101,12 +102,19 @@ export function validatedOpenApiHandler<
   TParams extends AnySchema | undefined = undefined,
   THeaders extends AnySchema | undefined = undefined,
   TResponse extends AnySchema | undefined = undefined,
+  TResult extends RouteHandlerResult = RouteHandlerResult,
 >(
   schemas: RouteValidationSchemas<TBody, TQuery, TParams, THeaders, TResponse>,
-  handler: ValidatedRouteHandler<RouteValidationSchemas<TBody, TQuery, TParams, THeaders, TResponse>>,
+  handler: ValidatedRouteHandler<
+    RouteValidationSchemas<TBody, TQuery, TParams, THeaders, TResponse>,
+    TResult
+  >,
   doc?: OpenApiRouteDoc,
   validationOptions: HttpValidationOptions = {},
-): ForgeRouteHandler {
+): TypedValidatedRouteHandler<
+  RouteValidationSchemas<TBody, TQuery, TParams, THeaders, TResponse>,
+  TResult
+> {
   const wrapped = validatedHandler(schemas, handler, validationOptions);
   attachOpenApiMetadata(wrapped, {
     schemas: schemas as RouteValidationSchemas,

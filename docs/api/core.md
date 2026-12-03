@@ -1,6 +1,6 @@
 # @forge-fr/core
 
-> App startup lifecycle, typed service container, isolated feature modules, permission-checked plugins, config, events, errors, secrets, and health checks.
+> App startup lifecycle (prepare/start), typed service container, isolated modules with controllers/metadata, permission-checked plugins, config, interface-friendly EventDispatcher, errors, secrets, and health checks.
 
 - **Version**: v1.0.0
 - **Layer**: Framework Core
@@ -47,6 +47,8 @@ await kernel.start();
 
 ### Application Kernel
 
+ApplicationKernel provides kernel.prepare() to wire DI without starting network/IO, plus direct kernel.resolve(), kernel.resolveOptional(), and kernel.has() helpers.
+
 - **Values**: `createKernel`, `KernelConfigToken`, `KernelEventsToken`, `KernelLoggerToken`, `LifecycleError`
 - **Types**: `AnyForgePlugin`, `ApplicationKernel`, `KernelEventMap`, `KernelHookContext`, `KernelHooks`, `KernelOptions`, `KernelPluginInput`, `KernelState`, `LifecycleErrorEvent`, `LifecycleStage`, `LifecycleStageEvent`
 
@@ -57,8 +59,10 @@ await kernel.start();
 
 ### Modules
 
+defineModule<TMeta>() preserves first-class controllers?: readonly unknown[] and typed metadata?: Readonly<TMeta> on the frozen module object.
+
 - **Values**: `defineModule`, `createModuleRegistry`, `CircularModuleDependencyError`, `ModuleConfigurationError`, `ProviderNotVisibleError`
-- **Types**: `AnyProviderDefinition`, `ForgeModule`, `ModuleConfigureContext`, `ModuleDefinition`, `ModuleLifecycleContext`, `ModuleRegistry`, `ModuleRegistryOptions`
+- **Types**: `AnyForgeModule`, `AnyProviderDefinition`, `ForgeModule`, `ModuleConfigureContext`, `ModuleDefinition`, `ModuleLifecycleContext`, `ModuleRegistry`, `ModuleRegistryOptions`
 
 ### Plugins & SemVer
 
@@ -67,8 +71,10 @@ await kernel.start();
 
 ### Errors & Secrets
 
+ErrorDetails accepts Record<string, unknown> | readonly unknown[], allowing Zod issue arrays or string lists directly in ValidationError.
+
 - **Values**: `ForgeError`, `ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`, `ConfigurationError`, `InternalError`, `isForgeError`, `normalizeError`, `secret`, `isSecretValue`, `REDACTED_PLACEHOLDER`
-- **Types**: `ForgeErrorOptions`, `PublicErrorBody`, `PublicErrorSerializationOptions`, `SecretValue`
+- **Types**: `ErrorDetails`, `ForgeErrorOptions`, `PublicErrorBody`, `PublicErrorSerializationOptions`, `SecretValue`
 
 ### Configuration, Logging, Events, Hooks & Health
 

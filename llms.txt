@@ -2,7 +2,7 @@
 
 > Build clear, well-structured TypeScript backends for Node.js, Bun, and Cloudflare Workers with built-in validation, safe defaults, and zero runtime lock-in.
 
-ForgeJS v1.0.0 is a clear, modular, pure-ESM TypeScript backend framework built on Web Standards for Node.js (>=22.18.0), Bun (>=1.4.0), and WinterCG Edge runtimes across 21 focused `@forge-fr/*` packages.
+ForgeJS v1.0.0 is a clear, modular, pure-ESM TypeScript backend framework built on Web Standards for Node.js (>=22.18.0), Bun (>=1.4.0), and WinterCG Edge runtimes across 25 focused `@forge-fr/*` packages.
 
 - Full unified documentation corpus: [llms-full.txt](https://github.com/forge-fr/forgejs/llms-full.txt) (also available at [llm-full.txt](https://github.com/forge-fr/forgejs/llm-full.txt))
 - Standard index manifest: [llms.txt](https://github.com/forge-fr/forgejs/llms.txt) (also available at [llm.txt](https://github.com/forge-fr/forgejs/llm.txt))
@@ -13,7 +13,7 @@ ForgeJS v1.0.0 is a clear, modular, pure-ESM TypeScript backend framework built 
 
 - [Build a Production Modular Backend Step by Step (9 Steps)](https://github.com/forge-fr/forgejs/docs/tutorials/playground-backend.md): Interactive guide covering modules, Argon2id auth, RBAC/ABAC, security middleware, caching, safe file storage, webhook queues with DLQ replay, SSE/WebSockets, OpenTelemetry, and OpenAPI 3.1.
 - [Guides & Learning Paths](https://github.com/forge-fr/forgejs/guides.md): Curated backend learning paths organized from first project setup to production readiness.
-- [Architecture Specs, ADRs & Benchmarks](https://github.com/forge-fr/forgejs/docs/architecture/hub.md): System architecture overview, 21-package dependency graph, OWASP ASVS 5.0.0 posture, and benchmark summaries.
+- [Architecture Specs, ADRs & Benchmarks](https://github.com/forge-fr/forgejs/docs/architecture/hub.md): System architecture overview, 25-package dependency graph, OWASP ASVS 5.0.0 posture, and benchmark summaries.
 
 ## Part A: Getting Started
 
@@ -24,7 +24,7 @@ ForgeJS v1.0.0 is a clear, modular, pure-ESM TypeScript backend framework built 
 
 ## Part B: Core Concepts
 
-- [Architecture](https://github.com/forge-fr/forgejs/docs/concepts/architecture.md): How ForgeJS organizes code into 6 clear layers enforced by 60 automated boundary checks across all 20 packages.
+- [Architecture](https://github.com/forge-fr/forgejs/docs/concepts/architecture.md): How ForgeJS organizes code into 6 clear layers enforced by 75 automated boundary checks across all 25 packages.
 - [Application Lifecycle](https://github.com/forge-fr/forgejs/docs/concepts/lifecycle.md): Predictable 7-stage startup and shutdown lifecycle in ApplicationKernel with automatic rollback on boot errors.
 - [Configuration & Secrets](https://github.com/forge-fr/forgejs/docs/concepts/configuration.md): Manage typed app settings with createConfigManager() and keep passwords or API keys hidden from logs using secret().
 - [Dependency Injection](https://github.com/forge-fr/forgejs/docs/concepts/dependency-injection.md): Wire services cleanly with typed tokens, singleton/transient/request lifetimes, cycle detection, and automatic cleanup.
@@ -87,35 +87,40 @@ ForgeJS v1.0.0 is a clear, modular, pure-ESM TypeScript backend framework built 
 
 - [Contributing](https://github.com/forge-fr/forgejs/docs/community/contributing.md): How the monorepo is organized, coding and boundary rules, and how to run the full test and doc checks before a PR.
 - [Plugin Author Guide](https://github.com/forge-fr/forgejs/docs/community/plugin-author-guide.md): Checklist for publishing clean, ESM-only ForgeJS plugins with safe permissions, peer dependencies, and verified tarballs.
-- [Release & Versioning](https://github.com/forge-fr/forgejs/docs/community/release-and-versioning.md): Semantic Versioning across all 21 @forge-fr/* packages, what shipped in v1.0.0 General Availability, and how public npm and GitHub Packages releases run.
+- [Release & Versioning](https://github.com/forge-fr/forgejs/docs/community/release-and-versioning.md): Semantic Versioning across all 25 @forge-fr/* packages, what shipped in v1.0.0 General Availability, and how public npm and GitHub Packages releases run.
 - [Frequently Asked Questions](https://github.com/forge-fr/forgejs/docs/community/faq.md): Straight answers on runtime support, database ORMs, typed tokens vs. decorators, security boundaries, and benchmarks.
 
-## API Reference (21 @forge-fr/* Packages)
+## API Reference (25 @forge-fr/* Packages)
 
-- [API Directory Overview](https://github.com/forge-fr/forgejs/api.md): Layer overview, package sizes, dependencies, and links to all 21 packages.
-- [@forge-fr/core](https://github.com/forge-fr/forgejs/api/core.md): App startup lifecycle, typed service container, isolated feature modules, permission-checked plugins, config, events, errors, secrets, and health checks.
+- [API Directory Overview](https://github.com/forge-fr/forgejs/api.md): Layer overview, package sizes, dependencies, and links to all 25 packages.
+- [@forge-fr/core](https://github.com/forge-fr/forgejs/api/core.md): App startup lifecycle (prepare/start), typed service container, isolated modules with controllers/metadata, permission-checked plugins, config, interface-friendly EventDispatcher, errors, secrets, and health checks.
 - [@forge-fr/config](https://github.com/forge-fr/forgejs/api/config.md): Strongly typed environment and .env configuration validated with Zod, Valibot, or Standard Schema v1, with automatic secret redaction and Edge-safe loaders.
 - [@forge-fr/router](https://github.com/forge-fr/forgejs/api/router.md): Zero-dependency URL router with instant static path lookup, typed parameter patterns, wildcards, route groups, and automatic HEAD/405 responses.
-- [@forge-fr/http](https://github.com/forge-fr/forgejs/api/http.md): Web-standard HTTP server with typed ContextKey<T> state, layered middleware, streaming multipart/binary body readers, SSE/WebSocket pub-sub RealtimeHub, compression, and ETags.
-- [@forge-fr/node](https://github.com/forge-fr/forgejs/api/node.md): Node.js HTTP server adapter with fast direct request handling, native WebSocket upgrades, and clean shutdown on SIGINT/SIGTERM.
-- [@forge-fr/bun](https://github.com/forge-fr/forgejs/api/bun.md): Bun server adapter powered by Bun.serve() with fast HTTP handling, native WebSockets, in-flight request draining, and graceful shutdown.
+- [@forge-fr/http](https://github.com/forge-fr/forgejs/api/http.md): Web-standard HTTP server with typed ContextKey<T>, streaming multipart/binary readers, SSE/WebSocket RealtimeHub with multi-node pub/sub & cluster presence, compression, and ETags.
+- [@forge-fr/node](https://github.com/forge-fr/forgejs/api/node.md): Node.js HTTP server adapter with fast direct request handling, toNodeHandler/createNodeMiddleware Express & Vite bridges, native WebSocket upgrades, and clean shutdown on SIGINT/SIGTERM.
+- [@forge-fr/bun](https://github.com/forge-fr/forgejs/api/bun.md): Bun server adapter powered by Bun.serve() with native routes static-route dispatch (staticRoutes: true default), WebSockets, in-flight request draining, and graceful shutdown.
 - [@forge-fr/edge](https://github.com/forge-fr/forgejs/api/edge.md): Edge Fetch adapter for Cloudflare Workers, Deno, and serverless isolates with zero Node or Bun globals plus background task helpers.
 - [@forge-fr/testing](https://github.com/forge-fr/forgejs/api/testing.md): First-class testing harness with createTestKernel/createTestApp, typed DI overrides, in-memory HTTP/SSE/multipart/cookie-jar TestClient, and WebSocket pairs.
 - [@forge-fr/validation](https://github.com/forge-fr/forgejs/api/validation.md): Input and response validation for Zod, Valibot, and any Standard Schema v1 library, with automatic OpenAPI 3.1 schema attachment, field stripping, and prototype-pollution guards.
-- [@forge-fr/database](https://github.com/forge-fr/forgejs/api/database.md): PostgreSQL adapter built on postgres-js with UnitOfWork (.afterCommit/.afterRollback), defineRepository, clean error mapping, hidden connection passwords, and SQL migrations.
+- [@forge-fr/database](https://github.com/forge-fr/forgejs/api/database.md): Multi-engine database adapters for PostgreSQL, SQLite/Turso, Cloudflare D1, MySQL/PlanetScale, and Neon HTTP, with UnitOfWork, cross-engine error mapping, and SQL migrations.
 - [@forge-fr/drizzle](https://github.com/forge-fr/forgejs/api/drizzle.md): Official Drizzle ORM plugin with createDrizzleUnitOfWork that preserves 100% of Drizzle TypeScript inference, adds typed transactions, and maps PostgreSQL errors cleanly.
 - [@forge-fr/prisma](https://github.com/forge-fr/forgejs/api/prisma.md): Official Prisma ORM adapter for Prisma v5, v6, and v7+ clients with createPrismaUnitOfWork, consistent error mapping, safe transactions, and clean shutdown.
 - [@forge-fr/auth](https://github.com/forge-fr/forgejs/api/auth.md): Argon2id (Node/Bun) and Web Crypto PBKDF2-SHA256 (Edge) password hashing, typed AuthIdentityKey, strict JWT/JWKS verification, hashed sessions/API keys, OAuth 2.0 PKCE, and Better Auth.
-- [@forge-fr/authorization](https://github.com/forge-fr/forgejs/api/authorization.md): Role-based (RBAC) and attribute-based (ABAC) access control, resource ownership checks, tenant isolation guards, and service-level authorizers.
+- [@forge-fr/authorization](https://github.com/forge-fr/forgejs/api/authorization.md): Role-based (RBAC) and attribute-based (ABAC) access control, resource ownership checks (string | number IDs, custom error messages), tenant isolation guards, and service-level authorizers.
 - [@forge-fr/security](https://github.com/forge-fr/forgejs/api/security.md): Unified createSecurityMiddleware composer, OWASP ASVS 5.0.0 headers, CSP, strict CORS, CSRF checks, sliding-window & Redis/Postgres rate limiting, SSRF-safe fetch, and jailed paths.
 - [@forge-fr/logger](https://github.com/forge-fr/forgejs/api/logger.md): Structured Pino logging (plus zero-dep @forge-fr/logger/edge) with dot-path secret redaction, typed CorrelationIdKey/RequestLoggerKey, OpenTelemetry tracing/metrics, and /health probes.
-- [@forge-fr/cache](https://github.com/forge-fr/forgejs/api/cache.md): Fast LRU memory and non-blocking Redis cache adapters with stampede-safe getOrSet, tag invalidation, prefix clearing, and key validation.
+- [@forge-fr/cache](https://github.com/forge-fr/forgejs/api/cache.md): LRU memory, Redis, Cloudflare KV, and Upstash Redis HTTP cache adapters with stampede-safe getOrSet, tag invalidation, prefix clearing, and key validation.
 - [@forge-fr/queue](https://github.com/forge-fr/forgejs/api/queue.md): Background job queues, cron/interval createJobScheduler with distributed lease locks, createTransactionalOutbox, and createDurableEventBridge for Memory, Redis, and PostgreSQL.
-- [@forge-fr/storage](https://github.com/forge-fr/forgejs/api/storage.md): File storage adapters for Memory, confined local folders, and S3-compatible buckets with MIME allowlists, binary file-type checks, and signed URLs.
+- [@forge-fr/storage](https://github.com/forge-fr/forgejs/api/storage.md): Storage adapters for Memory, jailed local folders, S3-compatible buckets, and Cloudflare R2 bindings with MIME allowlists, magic-byte checks, and signed URLs.
 - [@forge-fr/openapi](https://github.com/forge-fr/forgejs/api/openapi.md): Auto-discovers OpenAPI 3.1 specs from validatedHandler() and validatedOpenApiHandler() (Zod v3/v4, Valibot, Standard Schema), with multipart/binary schemas and guarded Swagger UI.
+- [@forge-fr/client](https://github.com/forge-fr/forgejs/api/client.md): Zero-dependency End-to-End Type-Safe RPC Client, createTypedApp() chained route builder, and schema-first defineContract()/mountContract() helpers for browsers, Node.js, Bun, and Edge.
+- [@forge-fr/webhooks](https://github.com/forge-fr/forgejs/api/webhooks.md): Edge-safe inbound webhook verification (Standard Webhooks, Stripe, GitHub, HMAC), replay/idempotency guards, and SSRF-protected outbound webhook delivery with retry backoff.
+- [@forge-fr/mail](https://github.com/forge-fr/forgejs/api/mail.md): Edge-native transactional mailer with Resend, Postmark, SendGrid, Mailgun, Memory, Console, and Failover transports, CRLF header injection guards, and type-safe HTML/text templates.
+- [@forge-fr/ai](https://github.com/forge-fr/forgejs/api/ai.md): Edge-native AI streaming protocol primitives: Text, SSE, AI Data Stream v1, and OpenAI-compatible responses, zero-dep Gemini/OpenAI/Anthropic SSE parsers, structured JSON, and tool loops.
 - [@forge-fr/cli](https://github.com/forge-fr/forgejs/api/cli.md): Zero-dependency forge CLI to scaffold new apps, generate full CRUD resources/modules/schemas/repositories/services/controllers, add official plugins, and run doctor checks.
 
 ## Optional
 
-- [Official Plugin & CLI Ecosystem](https://github.com/forge-fr/forgejs/ecosystem.md): Overview of all 12 official plugins and 10 verified `forge` CLI commands.
+- [Official Plugin & CLI Ecosystem](https://github.com/forge-fr/forgejs/ecosystem.md): Overview of all 15 official plugins and 10 verified `forge` CLI commands.
+- [Changelog & Release History](https://github.com/forge-fr/forgejs/changelog.md): Complete release history for ForgeJS v1.0.0, release candidates, and upcoming changes.
 - [Source Repository](https://github.com/forge-fr/forgejs): GitHub repository, MIT license, and release notes.

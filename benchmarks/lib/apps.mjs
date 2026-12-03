@@ -1,4 +1,11 @@
+import 'reflect-metadata';
+import http from 'node:http';
 import { serve, createAdaptorServer } from '@hono/node-server';
+import { BadRequestException, Body, Controller, Get, HttpCode, Module, Param, Post, Query, Req } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter } from '@nestjs/platform-fastify';
+import { Elysia } from 'elysia';
+import express from 'express';
 import fastifyFactory from 'fastify';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -34,6 +41,35 @@ const ItemBodySchema = z.object({
   name: z.string().min(1),
   count: z.number().int().nonnegative(),
 });
+
+function listenNodeServer(nodeServer, label) {
+  return new Promise((resolve, reject) => {
+    nodeServer.once('error', reject);
+    nodeServer.listen(0, '127.0.0.1', () => {
+      const address = nodeServer.address();
+      if (address && typeof address === 'object') {
+        resolve(address.port);
+      } else {
+        reject(new Error(`Failed to bind ${label} node server`));
+      }
+    });
+  });
+}
+
+function closeNodeServer(nodeServer) {
+  return new Promise((resolve) => {
+    if (typeof nodeServer.closeAllConnections === 'function') {
+      nodeServer.closeAllConnections();
+    }
+    nodeServer.close(() => resolve());
+  });
+}
+
+function applyMethodDecorator(decorator, prototype, key) {
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, key);
+  decorator(prototype, key, descriptor);
+  Object.defineProperty(prototype, key, descriptor);
+}
 
 export function createForgeBenchmarkRouter() {
   const router = createRouter();
@@ -199,6 +235,184 @@ export function createFastifyBenchmarkApp() {
   return app;
 }
 
+export function createElysiaBenchmarkApp() {
+  const mwLayers = new WeakMap();
+  const app = new Elysia();
+
+  for (const [method, routePath] of BENCHMARK_FILLER_ROUTES) {
+    if (method === 'POST') {
+      app.post(routePath, () => ({ route: routePath }));
+    } else {
+      app.get(routePath, () => ({ route: routePath }));
+    }
+  }
+
+  app.get('/json', () => ({ ok: true, framework: 'elysia' }));
+
+  app.get('/users/:id/posts', ({ params, query }) => ({
+    framework: 'elysia',
+    userId: params.id,
+    limit: query.limit ?? '10',
+  }));
+
+  app.group('/mw', (group) => {
+    let chain = group;
+    for (let i = 0; i < 5; i += 1) {
+      chain = chain.onBeforeHandle(({ request }) => {
+        mwLayers.set(request, (mwLayers.get(request) ?? 0) + 1);
+      });
+    }
+    return chain.get('/ping', ({ request }) => ({
+      framework: 'elysia',
+      layers: mwLayers.get(request) ?? 0,
+    }));
+  });
+
+  app.post(
+    '/items',
+    ({ body }) => ({
+      ok: true,
+      framework: 'elysia',
+      item: body,
+    }),
+    {
+      body: ItemBodySchema,
+    },
+  );
+
+  return app;
+}
+
+export async function createNestFastifyBenchmarkApp() {
+  class BenchmarkController {
+    json() {
+      return { ok: true, framework: 'nestjs' };
+    }
+
+    userPosts(id, limit) {
+      return {
+        framework: 'nestjs',
+        userId: id,
+        limit: limit ?? '10',
+      };
+    }
+
+    mwPing(req) {
+      return {
+        framework: 'nestjs',
+        layers: req.raw?.forgeLayers ?? req.forgeLayers ?? 0,
+      };
+    }
+
+    createItem(body) {
+      const parsed = ItemBodySchema.safeParse(body);
+      if (!parsed.success) {
+        throw new BadRequestException({ ok: false, error: 'Validation failed' });
+      }
+      return {
+        ok: true,
+        framework: 'nestjs',
+        item: parsed.data,
+      };
+    }
+  }
+
+  BENCHMARK_FILLER_ROUTES.forEach(([method, routePath], index) => {
+    const key = `filler_${index}`;
+    BenchmarkController.prototype[key] = () => ({ route: routePath });
+    applyMethodDecorator(
+      method === 'POST' ? Post(routePath) : Get(routePath),
+      BenchmarkController.prototype,
+      key,
+    );
+  });
+
+  Controller()(BenchmarkController);
+  applyMethodDecorator(Get('/json'), BenchmarkController.prototype, 'json');
+  applyMethodDecorator(Get('/users/:id/posts'), BenchmarkController.prototype, 'userPosts');
+  Param('id')(BenchmarkController.prototype, 'userPosts', 0);
+  Query('limit')(BenchmarkController.prototype, 'userPosts', 1);
+  applyMethodDecorator(Get('/mw/ping'), BenchmarkController.prototype, 'mwPing');
+  Req()(BenchmarkController.prototype, 'mwPing', 0);
+  applyMethodDecorator(Post('/items'), BenchmarkController.prototype, 'createItem');
+  applyMethodDecorator(HttpCode(200), BenchmarkController.prototype, 'createItem');
+  Body()(BenchmarkController.prototype, 'createItem', 0);
+
+  const mwClasses = Array.from({ length: 5 }, () => {
+    return class NestBenchmarkLayerMiddleware {
+      use(req, _res, next) {
+        req.forgeLayers = (req.forgeLayers ?? 0) + 1;
+        next();
+      }
+    };
+  });
+
+  class BenchmarkModule {
+    configure(consumer) {
+      consumer.apply(...mwClasses).forRoutes('mw/ping');
+    }
+  }
+
+  Module({ controllers: [BenchmarkController] })(BenchmarkModule);
+
+  const app = await NestFactory.create(
+    BenchmarkModule,
+    new FastifyAdapter({ logger: false }),
+    { logger: false },
+  );
+  await app.init();
+  await app.getHttpAdapter().getInstance().ready();
+  return app;
+}
+
+export function createExpressBenchmarkApp() {
+  const app = express();
+
+  for (const [method, routePath] of BENCHMARK_FILLER_ROUTES) {
+    if (method === 'POST') {
+      app.post(routePath, (_req, res) => res.json({ route: routePath }));
+    } else {
+      app.get(routePath, (_req, res) => res.json({ route: routePath }));
+    }
+  }
+
+  app.get('/json', (_req, res) => res.json({ ok: true, framework: 'express' }));
+
+  app.get('/users/:id/posts', (req, res) =>
+    res.json({
+      framework: 'express',
+      userId: req.params.id,
+      limit: typeof req.query.limit === 'string' ? req.query.limit : '10',
+    }),
+  );
+
+  const mwChain = Array.from({ length: 5 }, () => (req, _res, next) => {
+    req.forgeLayers = (req.forgeLayers ?? 0) + 1;
+    next();
+  });
+  app.use('/mw', ...mwChain);
+  app.get('/mw/ping', (req, res) =>
+    res.json({
+      framework: 'express',
+      layers: req.forgeLayers ?? 0,
+    }),
+  );
+
+  app.post('/items', express.json(), (req, res) => {
+    const parsed = ItemBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ ok: false, error: 'Validation failed' });
+    }
+    return res.json({
+      ok: true,
+      framework: 'express',
+      item: parsed.data,
+    });
+  });
+
+  return app;
+}
+
 export async function startFrameworkServer(framework, runtime) {
   if (framework === 'forgejs') {
     const adapter = runtime === 'bun' ? createBunAdapter() : createNodeAdapter();
@@ -227,23 +441,10 @@ export async function startFrameworkServer(framework, runtime) {
     }
 
     const nodeServer = createAdaptorServer({ fetch: app.fetch });
-    const port = await new Promise((resolve, reject) => {
-      nodeServer.once('error', reject);
-      nodeServer.listen(0, '127.0.0.1', () => {
-        const address = nodeServer.address();
-        if (address && typeof address === 'object') {
-          resolve(address.port);
-        } else {
-          reject(new Error('Failed to bind Hono node server'));
-        }
-      });
-    });
+    const port = await listenNodeServer(nodeServer, 'Hono');
     return {
       url: `http://127.0.0.1:${port}`,
-      close: () =>
-        new Promise((resolve) => {
-          nodeServer.close(() => resolve());
-        }),
+      close: () => closeNodeServer(nodeServer),
     };
   }
 
@@ -252,7 +453,56 @@ export async function startFrameworkServer(framework, runtime) {
     const url = await app.listen({ host: '127.0.0.1', port: 0 });
     return {
       url,
-      close: () => app.close(),
+      close: () => {
+        app.server?.closeAllConnections?.();
+        return app.close();
+      },
+    };
+  }
+
+  if (framework === 'elysia') {
+    const app = createElysiaBenchmarkApp();
+    if (runtime === 'bun') {
+      const server = await new Promise((resolve) => {
+        app.listen({ hostname: '127.0.0.1', port: 0 }, (srv) => resolve(srv));
+      });
+      return {
+        url: `http://127.0.0.1:${server.port}`,
+        close: async () => {
+          await server.stop(true);
+        },
+      };
+    }
+
+    const nodeServer = createAdaptorServer({ fetch: app.fetch });
+    const port = await listenNodeServer(nodeServer, 'Elysia');
+    return {
+      url: `http://127.0.0.1:${port}`,
+      close: () => closeNodeServer(nodeServer),
+    };
+  }
+
+  if (framework === 'nestjs') {
+    const nestApp = await createNestFastifyBenchmarkApp();
+    await nestApp.listen(0, '127.0.0.1');
+    const address = nestApp.getHttpServer().address();
+    const port = typeof address === 'object' && address !== null ? address.port : 0;
+    return {
+      url: `http://127.0.0.1:${port}`,
+      close: () => {
+        nestApp.getHttpServer()?.closeAllConnections?.();
+        return nestApp.close();
+      },
+    };
+  }
+
+  if (framework === 'express') {
+    const app = createExpressBenchmarkApp();
+    const nodeServer = http.createServer(app);
+    const port = await listenNodeServer(nodeServer, 'Express');
+    return {
+      url: `http://127.0.0.1:${port}`,
+      close: () => closeNodeServer(nodeServer),
     };
   }
 

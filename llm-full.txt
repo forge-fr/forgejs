@@ -8,8 +8,8 @@
 - Live Playground: https://github.com/forge-fr/forgejs/playground
 - License: MIT
 - Repository: https://github.com/forge-fr/forgejs
-- Packages: 21 pure-ESM packages (@forge-fr/*)
-- Official Plugins: 12 capability-scoped plugins
+- Packages: 25 pure-ESM packages (@forge-fr/*)
+- Official Plugins: 15 capability-scoped plugins
 - CLI Commands: 10 verified commands
 
 ---
@@ -36,7 +36,7 @@
 
 ### Part B: Core Concepts
 
-- [Architecture](https://github.com/forge-fr/forgejs/docs/concepts/architecture.md) — How ForgeJS organizes code into 6 clear layers enforced by 60 automated boundary checks across all 20 packages.
+- [Architecture](https://github.com/forge-fr/forgejs/docs/concepts/architecture.md) — How ForgeJS organizes code into 6 clear layers enforced by 75 automated boundary checks across all 25 packages.
 - [Application Lifecycle](https://github.com/forge-fr/forgejs/docs/concepts/lifecycle.md) — Predictable 7-stage startup and shutdown lifecycle in ApplicationKernel with automatic rollback on boot errors.
 - [Configuration & Secrets](https://github.com/forge-fr/forgejs/docs/concepts/configuration.md) — Manage typed app settings with createConfigManager() and keep passwords or API keys hidden from logs using secret().
 - [Dependency Injection](https://github.com/forge-fr/forgejs/docs/concepts/dependency-injection.md) — Wire services cleanly with typed tokens, singleton/transient/request lifetimes, cycle detection, and automatic cleanup.
@@ -99,14 +99,14 @@
 
 - [Contributing](https://github.com/forge-fr/forgejs/docs/community/contributing.md) — How the monorepo is organized, coding and boundary rules, and how to run the full test and doc checks before a PR.
 - [Plugin Author Guide](https://github.com/forge-fr/forgejs/docs/community/plugin-author-guide.md) — Checklist for publishing clean, ESM-only ForgeJS plugins with safe permissions, peer dependencies, and verified tarballs.
-- [Release & Versioning](https://github.com/forge-fr/forgejs/docs/community/release-and-versioning.md) — Semantic Versioning across all 21 @forge-fr/* packages, what shipped in v1.0.0 General Availability, and how public npm and GitHub Packages releases run.
+- [Release & Versioning](https://github.com/forge-fr/forgejs/docs/community/release-and-versioning.md) — Semantic Versioning across all 25 @forge-fr/* packages, what shipped in v1.0.0 General Availability, and how public npm and GitHub Packages releases run.
 - [Frequently Asked Questions](https://github.com/forge-fr/forgejs/docs/community/faq.md) — Straight answers on runtime support, database ORMs, typed tokens vs. decorators, security boundaries, and benchmarks.
 
 ---
 
 # ForgeJS Architecture Specifications, ADRs & Benchmarks
 
-> Architectural overview, 21-package directed acyclic graph, verified benchmarks, and OWASP ASVS 5.0.0 release checklist for ForgeJS v1.0.0.
+> Architectural overview, 25-package directed acyclic graph, verified benchmarks, and OWASP ASVS 5.0.0 release checklist for ForgeJS v1.0.0.
 
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/architecture/hub
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/architecture/hub.md
@@ -114,7 +114,7 @@
 ## Core Engineering Specifications
 
 - 7-stage `ApplicationKernel` lifecycle (`config` -> `register` -> `boot` -> `routes` -> `ready` -> `listen` -> `shutdown`).
-- Clear layered dependency graph across 21 `@forge-fr/*` packages with zero circular module dependencies.
+- Clear layered dependency graph across 25 `@forge-fr/*` packages with zero circular module dependencies.
 - Capability-scoped plugin security model enforcing SemVer compatibility checks and isolated DI token visibility.
 - OWASP ASVS 5.0.0 defaults across Argon2id, algorithm-pinned JWTs, CSRF Fetch Metadata, safe fetch SSRF protection, and confined filesystem paths.
 
@@ -129,7 +129,7 @@
 
 # Official ForgeJS Plugin & Runtime Ecosystem
 
-> 12 official capability-scoped plugins, 3 runtime adapters (Node.js, Bun, WinterCG Edge), and 10 verified CLI commands.
+> 15 official capability-scoped plugins, 3 runtime adapters (Node.js, Bun, WinterCG Edge), and 10 verified CLI commands.
 
 - **HTML URL**: https://github.com/forge-fr/forgejs/ecosystem
 - **Markdown URL**: https://github.com/forge-fr/forgejs/ecosystem.md
@@ -139,7 +139,7 @@
 | Plugin | Factory | Tokens | Health Probe | Capabilities |
 | --- | --- | --- | --- | --- |
 | `@forge-fr/config` | `createConfigPlugin` | `ConfigTokens` | `config:validated` | di:register, health:register |
-| `@forge-fr/database` | `createPostgresPlugin / createDatabasePlugin` | `DefaultDatabaseTokens` | `database` | di:register, health:register |
+| `@forge-fr/database` | `createPostgresPlugin / createSqlitePlugin / createD1Plugin / createMysqlPlugin / createNeonHttpPlugin` | `DefaultDatabaseTokens` | `database` | di:register, health:register |
 | `@forge-fr/drizzle` | `createDrizzlePostgresPlugin` | `DefaultDrizzleTokens` | `drizzle` | di:register, health:register |
 | `@forge-fr/prisma` | `createPrismaPlugin` | `DefaultPrismaTokens` | `prisma` | di:register, health:register |
 | `@forge-fr/auth` | `createAuthPlugin` | `AuthTokens` | `auth` | di:register, health:register |
@@ -150,6 +150,9 @@
 | `@forge-fr/queue` | `createQueuePlugin` | `QueueTokens` | `queue` | di:register, health:register |
 | `@forge-fr/storage` | `createStoragePlugin` | `StorageTokens` | `storage` | di:register, health:register |
 | `@forge-fr/openapi` | `createOpenApiPlugin` | `OpenApiTokens` | `openapi` | di:register, health:register |
+| `@forge-fr/webhooks` | `createWebhooksPlugin` | `WebhookTokens` | `` | di:register |
+| `@forge-fr/mail` | `createMailPlugin` | `MailTokens` | `` | di:register |
+| `@forge-fr/ai` | `createAiPlugin` | `AiTokens` | `` | di:register |
 
 ## Verified CLI Commands (`@forge-fr/cli`)
 
@@ -165,6 +168,279 @@
 | `doctor` | `forge doctor [--json]` | Check Node/Bun versions, TypeScript settings, ESM mode, and workspace health. |
 | `help` | `forge help` | Show CLI help and available flags. |
 | `version` | `forge version` | Print the installed @forge-fr/cli version. |
+
+---
+
+# ForgeJS Changelog & Release History
+
+> Complete release history for ForgeJS v1.0.0, release candidates, and upcoming changes across all 25 @forge-fr/* packages.
+
+- **HTML URL**: https://github.com/forge-fr/forgejs/changelog
+- **Markdown URL**: https://github.com/forge-fr/forgejs/changelog.md
+- **Source**: https://github.com/forge-fr/forgejs/blob/main/CHANGELOG.md
+
+## Unreleased (In Progress) — Production Ecosystem (Webhooks, Mailer, AI Streaming), Horizontal Realtime Scaling & Multi-Engine Edge Drivers
+
+Shipped @forge-fr/webhooks, @forge-fr/mail, and @forge-fr/ai (25 total packages), added multi-node horizontal scaling to @forge-fr/http/realtime, expanded Edge DB/storage/cache drivers, and shipped @forge-fr/client.
+
+- **Verified**: Verified across 25 @forge-fr/* packages, 75/75 architecture boundary checks, Node.js v22.23.5, and Bun 1.4.4.
+
+### Deploy-Ready Starter Templates Repository (examples/) (Features)
+
+- **Packages**: `@forge-fr/node`, `@forge-fr/bun`, `@forge-fr/edge`, `@forge-fr/drizzle`, `@forge-fr/queue`, `@forge-fr/http`, `@forge-fr/webhooks`, `@forge-fr/mail`, `@forge-fr/ai`, `@forge-fr/client`
+
+- Added examples/node-docker-api with 3-stage non-root Alpine Dockerfile, docker-compose.yml, /healthz & /readyz probes, OpenAPI 3.1 auto-discovery, and POSIX graceful shutdown.
+- Added examples/cloudflare-workers-d1-drizzle with zero node:* imports, wrangler.toml, D1 SQL migration (migrations/0001_init.sql), Drizzle adapter, KV read-through cache, R2 uploads, and Edge logger.
+- Added examples/bun-postgres-queue-worker pairing a Bun 1.4 HTTP API container with a dedicated PostgreSQL FOR UPDATE SKIP LOCKED Queue Worker container and transactional @forge-fr/mail receipts.
+- Added examples/realtime-chat-cluster (multi-node Docker Compose + Cloudflare Durable Objects Hibernation WebSocket), examples/production-saas-webhooks-mail (Standard Webhooks + Resend→Postmark failover), and examples/ai-streaming-rpc-fullstack (dual Node/Workers deploy + @forge-fr/ai + @forge-fr/client), all continuously verified by tests/examples/starters.test.ts.
+
+### Production Ecosystem: Webhooks, Transactional Mailer & AI Streaming (Features)
+
+- **Packages**: `@forge-fr/webhooks`, `@forge-fr/mail`, `@forge-fr/ai`
+
+- Shipped @forge-fr/webhooks (package #23): constant-time Web Crypto HMAC-SHA256 verification for Standard Webhooks, Stripe, GitHub, and generic HMAC with secret rotation, raw-body ForgeJS middleware/router, pluggable replay idempotency store, and SSRF-protected outbound webhook dispatcher with exponential backoff and dead-letter callbacks.
+- Shipped @forge-fr/mail (package #24): Edge-native HTTP transports for Resend, Postmark, SendGrid, Mailgun, Memory, Console, and multi-provider Failover, CRLF header injection guards, automatic HTML-to-text fallbacks, and type-safe escaped transactional templates.
+- Shipped @forge-fr/ai (package #25): unified AiStreamEvent protocol, Text / SSE / AI Data Stream v1 / OpenAI-compatible streaming responses, zero-dep Web ReadableStream SSE parsers for Gemini, OpenAI, and Anthropic, structured JSON extraction/validation, and bounded server-side multi-step runAiToolLoop().
+
+### Horizontal Scaling Adapters & Cluster Presence (@forge-fr/http/realtime) (Features)
+
+- **Packages**: `@forge-fr/http`, `@forge-fr/edge`
+
+- Added createPostgresRealtimePubSubAdapter (multiplexed LISTEN/NOTIFY with strict identifier & 8 KB payload guards), createNatsRealtimePubSubAdapter (wildcard-safe subject token encoding), and createRedisStreamsRealtimePubSubAdapter (durable XADD MAXLEN ~ / XREAD fan-out with deterministic pollOnce()).
+- Added Edge-native createDurableObjectRealtimePubSubAdapter + createDurableObjectRoomHandler (Cloudflare Hibernation WebSocket API & constant-time secret auth) and Web Standard createBroadcastChannelRealtimePubSubAdapter for multi-isolate workers.
+- Added RealtimePresenceStore contract with createMemoryRealtimePresenceStore, createRedisRealtimePresenceStore (Hash + TTL lease eviction), and createKvRealtimePresenceStore (race-free per-connection KV keys), wired into RealtimeHub via getClusterPresence(), clusterRoomSize(), and refreshPresence().
+- Upgraded RealtimeHub with cluster-wide broadcastAll() over __global__ pub/sub channel and LRU event-ID deduplication (dedupeWindowSize) to prevent duplicate delivery from at-least-once brokers.
+
+### Multi-Engine Database Drivers & Edge-Native Storage / Cache (Features)
+
+- **Packages**: `@forge-fr/database`, `@forge-fr/storage`, `@forge-fr/cache`
+
+- Expanded @forge-fr/database with createSqliteAdapter/createSqlitePlugin (SQLite/LibSQL/Turso), createD1Adapter/createD1Plugin (Cloudflare D1 atomic batch transactions), createMysqlAdapter/createMysqlPlugin (MySQL/MariaDB/PlanetScale), createNeonHttpAdapter/createNeonHttpPlugin (pure-fetch Neon Serverless HTTP), and @forge-fr/database/edge.
+- Extended normalizeDatabaseError() across PostgreSQL SQLSTATE, SQLite/LibSQL/D1 error codes (SQLITE_CONSTRAINT_*, SQLITE_BUSY/LOCKED), MySQL/PlanetScale errnos (1062, 1451/1452, 1048, 3819, 1213), and Neon HTTP timeouts.
+- Added Edge-native Cloudflare R2 adapter (createR2StorageAdapter) and @forge-fr/storage/edge subpath (excluding node:fs local adapter) with canonical key validation, MIME allowlists, magic-byte verification, cursor pagination, and Web Crypto HMAC signed URLs.
+- Added Edge-native createCloudflareKvCacheAdapter (sub-minute envelope TTL + native KV expirationTtl, cursor prefix deletion, tag invalidation, single-flight getOrSet) and createUpstashRedisCacheAdapter (pure Web Standard fetch REST + pipeline, HTTPS enforcement, SecretValue token) in @forge-fr/cache.
+
+### End-to-End Type-Safe RPC Client (@forge-fr/client) (Features)
+
+- **Packages**: `@forge-fr/client`, `@forge-fr/http`, `@forge-fr/validation`, `@forge-fr/openapi`
+
+- Created @forge-fr/client (package #22 of 22, zero dependencies, pure Web Standards) with createTypedApp(httpApp), createClient<AppType>(baseUrl), defineRoute(), defineContract(), and mountContract().
+- Enriched ctx.json() in @forge-fr/http with TypedResponse<TData> and preserved full schema + return inference on validatedHandler() (@forge-fr/validation) and validatedOpenApiHandler() (@forge-fr/openapi).
+- Supported both hierarchical proxy calls (client.api.users[":id"].$get(...)) and flat template calls (client.request("GET", "/api/users/:id", ...)), plus .$url(), .unwrap(), ForgeClientError envelope parsing, timeouts, idempotent retries, interceptors, and in-memory fetch: app.fetch testing.
+- Hardened URL parameter interpolation with strict encodeURIComponent, path-traversal (.. / /) and NUL-byte rejection (ForgeClientParamError), and prototype-pollution key filtering.
+
+### Bun Hot-Path Body Optimization & 6-Framework Benchmark Refresh (Performance)
+
+- **Packages**: `@forge-fr/http`, `@forge-fr/bun`
+
+- Unrolled single-chunk stream reading (readBoundedBytesCore) and removed extra async wrapper allocations in readBoundedTextWithLimit, readBoundedJsonBodyUnchecked, and _readValidationBody.
+- Added ASCII string pre-scan (hasPossibleForbiddenKeyInJsonText) with backslash-safe JSON guard and enabled native request.json() fast path when Content-Length <= maxBodyBytes even with custom route limits (80,480 ops/s Zod Validated POST in-process on Bun 1.4.4; 11.23 ms p99 live HTTP latency).
+- Confirmed BunAdapter staticRoutes: true default via isolated subprocess A/B benchmarking (+3.7% throughput over staticRoutes: false).
+- Expanded benchmarks/run-all.mjs and benchmarks/RESULTS.md with Elysia ^1.4.32, NestJS Fastify ^12.6.3, and Express ^4.21.2 alongside Hono and Fastify across Node.js v22.23.5 and Bun 1.4.4.
+
+### Packaging Hygiene & Workspace Validation (Packaging)
+
+- **Packages**: `@forge-fr/core`
+
+- Added "./package.json": "./package.json" to the exports map across all 21 workspace packages/*/package.json manifests to prevent ERR_PACKAGE_PATH_NOT_EXPORTED in bundlers and version-inspection scripts.
+- Enforced exports["./package.json"] === "./package.json" in scripts/verify-workspace.mjs, scripts/verify-packaging.mjs, and tests/packaging/packaging.test.ts for both ESM import.meta.resolve and CJS require(esm).
+
+### Node / Express Bridge & Node Multipart Streaming (Features)
+
+- **Packages**: `@forge-fr/node`, `@forge-fr/http`
+
+- Added toNodeHandler(appOrFetch, options?) and createNodeMiddleware(appOrFetch, options?) in @forge-fr/node to bridge ForgeHttpApp or Web Standard FetchHandler directly to Node.js http.createServer, Express, Connect, and vite.middlewares with async next(err) forwarding and onNotFound: "next" fallback.
+- Added readNodeMultipartStream(req, options?) and parseNodeMultipart(req, options?) in @forge-fr/http with bounded buffer memory, filename sanitization, extension allowlisting, and magic-byte verification while preserving 100% Edge portability.
+
+### Core & Authorization Primitives Hardening (Features)
+
+- **Packages**: `@forge-fr/core`, `@forge-fr/authorization`
+
+- Broadened EventMap to object in @forge-fr/core so developers can define typed event maps using TypeScript interface without TS2344 index signature errors.
+- Broadened ValidationError and ForgeErrorOptions details to accept readonly unknown[] (such as zodError.issues) directly without manual object wrappers.
+- Added optional controllers and generic TMeta metadata to defineModule(), plus kernel.prepare(), kernel.resolve(), kernel.resolveOptional(), and kernel.has() delegates.
+- Supported string | number SQL primary keys in Actor.subject, Actor.tenantId, OwnedResource, and TenantScopedResource, plus custom forbidden messages in OwnershipOptions and TenantGuardOptions.
+
+## v1.0.0 (2026-11-27) — General Availability — Production-Readiness Milestones 1–7 Complete
+
+First stable General Availability release unifying all 21 @forge-fr/* pure-ESM packages with typed context state, @forge-fr/config, security composer, Unit of Work, OpenAPI 3.1 auto-discovery, modular CLI generators, Realtime Hub, and job scheduler/outbox.
+
+- **Verified**: All 21 @forge-fr/* packages synchronized at v1.0.0 with NodeNext + Bundler tarball verification and OIDC provenance workflows.
+
+### Milestone 1 — Canonical @forge-fr/* Scope & Release Hardening (Packaging)
+
+- **Packages**: `@forge-fr/core`, `@forge-fr/cli`
+
+- Unified all 21 workspace packages, tsconfig.base.json, 63/63 architecture boundary checks, CLI starter templates, and release workflows on @forge-fr/* and https://github.com/forge-fr/forgejs.git.
+- Added scripts/verify-workspace.mjs verifying 100% version, internal ^1.0.0 dependency ranges, FORGE_CORE_VERSION, CLI template versions, and export target parity.
+- Upgraded scripts/verify-packaging.mjs to test isolated .tgz consumer installs under NodeNext and Bundler TypeScript resolution, Node.js 22 ESM + require(esm), and Bun 1.4.
+- Added automated topological npm OIDC provenance publishing workflow (.github/workflows/release.yml) for all 21 packages.
+
+### Milestone 2 — Typed Context State, @forge-fr/config, Logger & Testing Harness (Features)
+
+- **Packages**: `@forge-fr/config`, `@forge-fr/http`, `@forge-fr/auth`, `@forge-fr/logger`, `@forge-fr/testing`
+
+- Added symbol-backed createContextKey<T>() with lazy ctx.set(), ctx.get(), ctx.has(), and ctx.require() across HTTP and WebSocket contexts, plus official AuthIdentityKey, CorrelationIdKey, and RequestLoggerKey.
+- Created @forge-fr/config (package #21 of 21) with defineConfig(), loadConfig(), parseDotEnv(), redactConfig(), and createConfigPlugin() supporting Zod, Valibot, and Standard Schema v1.
+- Added dot-path and wildcard redaction in @forge-fr/logger, created zero-Pino Edge-safe @forge-fr/logger/edge, and ensured onError/onResponse hook parity with matched route patterns.
+- Added createTestKernel() and createTestApp() in @forge-fr/testing with typed token overrides, Symbol.asyncDispose (await using), and TestClient multipart, SSE, and cookie-jar helpers.
+
+### Milestone 3 — Security Composer, Distributed Rate Limiting & Streaming Multipart (Security)
+
+- **Packages**: `@forge-fr/security`, `@forge-fr/http`
+
+- Added createSecurityMiddleware({ headers, cors, rateLimit, csrf }) in @forge-fr/security guaranteeing safe execution order so CORS headers apply on 429/error responses and OPTIONS preflights.
+- Added sliding-window rate limiting with zero-dependency createRedisRateLimitStore() and createPostgresRateLimitStore() adapters, plus hardened extractClientIp() (trustRealIpHeader: false default).
+- Fixed chunked-stream size enforcement in readBoundedText(), eliminated double buffer copies in readBoundedMultipart(), and added ctx.body.multipartStream(), verifyMultipartMagicBytes(), ctx.formData(), ctx.binary(), and RFC 6266 ctx.download().
+
+### Milestone 4 — Database Unit of Work & Unified OpenAPI 3.1 Generation (Features)
+
+- **Packages**: `@forge-fr/database`, `@forge-fr/drizzle`, `@forge-fr/prisma`, `@forge-fr/validation`, `@forge-fr/openapi`
+
+- Added UnitOfWork<TTx>, TransactionContext<TTx> (.tx, .repository(), .afterCommit(), .afterRollback()), defineRepository(), createUnitOfWork(), createDrizzleUnitOfWork(), and createPrismaUnitOfWork().
+- Attached schemas automatically in validatedHandler() for OpenAPI 3.1 auto-discovery, upgraded schemaToJsonSchema() for Zod v3/v4 and Valibot reflection, added multipart/binary media types, reusable components.schemas, and production guards on registerOpenApiRoutes().
+
+### Milestone 5 — Modular CLI Code Generator (Features)
+
+- **Packages**: `@forge-fr/cli`
+
+- Refactored CLI templates into modular generator units under packages/cli/src/templates/ supporting module, resource (full CRUD + Zod + OpenAPI + DI + tests), schema, repository, service, and controller.
+- Added singular/plural inflection, pre-flight collision detection, --dry-run, --dir, --force, and forge.config.json / package.json#forge configuration support.
+
+### Milestone 6 — Edge Runtime Hardening & @forge-fr/http/realtime Hub (Features)
+
+- **Packages**: `@forge-fr/auth`, `@forge-fr/database`, `@forge-fr/http`, `@forge-fr/edge`
+
+- Converted @node-rs/argon2 in @forge-fr/auth and postgres in @forge-fr/database to lazy dynamic import() so Cloudflare Workers (workerd) and Deno bundle cleanly without alias hacks, and added createWebCryptoPasswordHasher().
+- Added @forge-fr/http/realtime (createRealtimeHub, createMemoryPubSubAdapter) delivering room/topic pub-sub across WebSockets and SSE with heartbeat/idle sweeps, backpressure limits, SSE Last-Event-ID extraction with CR/LF rejection, and keepalive pings.
+
+### Milestone 7 — Job Scheduler, Transactional Outbox & Durable Events (Features)
+
+- **Packages**: `@forge-fr/queue`, `@forge-fr/core`
+
+- Added createJobScheduler() supporting 5- and 6-field cron expressions, @hourly/@daily macros, IANA timezones, fixed intervals, idempotent tick keys, and memory/Redis/Postgres distributed lease lock adapters.
+- Added createTransactionalOutbox() staging events inside the caller database transaction with FOR UPDATE SKIP LOCKED relay workers forwarding committed events to QueueAdapter or EventDispatcher.
+- Added createDurableEventBridge() connecting EventDispatcher topics to durable @forge-fr/queue jobs with retry/backoff, Dead-Letter Queue inspection, and replay.
+
+## v1.0.0-rc.2 (2026-11-27) — Edge Runtime Production Fixes, Node.js ESM Parity & CI Hardening
+
+Resolved native WebIDL Response materialization on Cloudflare Workers, Deno, and Bun, added Edge/browser log sink compatibility, and hardened Node 22 native ESM execution and CI pipelines.
+
+### Native Response Materialization for Cloudflare Workers, Deno & Bun (Fixes)
+
+- **Packages**: `@forge-fr/http`, `@forge-fr/edge`
+
+- Updated IS_NATIVE_RESPONSE_RUNTIME to detect Cloudflare Workers, Deno, and Bun so createFastResponse() and createFastStaticResponse() emit genuine native Response instances and safely omit bodies on 204/304 responses.
+- Exported FastResponse.prototype.toNative() and toNativeResponse() and wrapped Edge handlers (createEdgeHandler, createCloudflareWorkerHandler, createDenoHandler) to always return native Response objects.
+
+### Edge Log Sink Support & Playground Production Reliability (Fixes)
+
+- **Packages**: `@forge-fr/logger`, `@forge-fr/edge`
+
+- Configured browser.write in createPinoLogger() whenever a custom destination stream (such as MemoryLogSink) is supplied so Cloudflare Workers bundles capture structured redacted logs identically.
+- Added Edge-mode detection in the Playground reference backend to drain webhook jobs and DLQ replays inline with zero leaked timers, and switched JWT secret resolution to portable Web Crypto.
+- Added explicit .ts/.tsx extensions across website data relative imports so NODE_ENV=production node server.ts executes natively on Node.js 22 without tsx.
+
+### Monorepo TypeScript Build & GitHub Actions Node 24 Upgrades (Packaging)
+
+- **Packages**: `@forge-fr/cli`
+
+- Added monorepo workspace paths fallback in tsconfig.base.json and upgraded GitHub Actions workflows to Node 24-native action versions (actions/checkout@v6, actions/setup-node@v6, cloudflare/wrangler-action@v4).
+- Exported the standalone backend-only Playground reference app to examples/playground/ during public-org synchronization.
+
+## v1.0.0-rc.1 (2026-11-26) — OWASP ASVS 5.0.0 Audit Sign-Off, 5-Strategy Hot-Path Engine & Edge Adapter
+
+Completed Phase 7 release-candidate milestones: OWASP ASVS 5.0.0 audit sign-off, 20-package tarball verification, multi-layer hot-path performance engine, persistent Redis/Postgres queues, @forge-fr/edge, executable docs verification, and reproducible benchmarks.
+
+- **Verified**: 260 passed Vitest tests across 58 files, 20/20 tarballs verified on Node.js v22.23.5 & Bun 1.4.4, 22/22 executable doc snippets, and 0 audit vulnerabilities.
+
+### OWASP ASVS 5.0.0 Audit Sign-Off & OIDC Release Candidate (Security)
+
+- **Packages**: `@forge-fr/http`, `@forge-fr/security`, `@forge-fr/core`, `@forge-fr/cli`
+
+- Enforced strict maxBodyBytes 413 PayloadTooLargeError checks in readBoundedJson and _readValidationBody across both declared content-length and chunked streaming requests.
+- Added CR (\r), LF (\n), and NUL (\0) header-value rejection in FastHeaders.set() and FastHeaders.append() matching Web Standards Headers.
+- Added tests/security/asvs-audit.test.ts covering spoof resistance, production error sanitization, prototype-pollution stripping, CORS/CSRF/SSRF/JWT/RBAC/anti-IDOR/path-jail/log-redaction, and signed off Section 4 of SECURITY.md.
+- Added scripts/verify-packaging.mjs verifying isolated consumer tsc --noEmit under NodeNext and Bundler, subpath encapsulation, and live ESM execution on Node 22 and Bun 1.4.
+
+### Multi-Layer Hot-Path Performance Engine & Compiled Fast Validator (Performance)
+
+- **Packages**: `@forge-fr/router`, `@forge-fr/http`, `@forge-fr/validation`, `@forge-fr/node`, `@forge-fr/bun`
+
+- Added O(1) pre-normalization static route lookup, reused module-level scratchCaptures in radix matching, and zero-allocation URL pathname/query slicing.
+- Split ForgeContextImpl into 13 hot fields + lazy cold state, made requestId generation lazy on demand, cached compiled route pipelines inline, and introduced FastResponse/FastHeaders on Node plus pre-allocated response init presets on Bun.
+- Added compileFastValidator() invoking Zod v4 schema.safeParse() directly with automatic Standard Schema fallback for async refinements, Valibot, and ArkType.
+- Built FastNodeRequest and synchronous writeFastResponseSync in @forge-fr/node, plus pure-HTTP Bun.serve() mode and integer inFlightCount draining in @forge-fr/bun.
+
+### WinterCG Edge Adapter, Persistent Queue Drivers & Production Middleware (Features)
+
+- **Packages**: `@forge-fr/edge`, `@forge-fr/queue`, `@forge-fr/http`, `@forge-fr/node`, `@forge-fr/bun`, `@forge-fr/cli`
+
+- Created @forge-fr/edge (EdgeAdapter, createCloudflareWorkerHandler, createDenoHandler, getEdgeEnv, runInEdgeBackground) with Cloudflare Workers WebSocketPair and Deno upgradeWebSocket support.
+- Added createRedisQueueAdapter() (sorted sets, atomic Lua pop, visibility timeout recovery) and createPostgresQueueAdapter() (FOR UPDATE SKIP LOCKED, reclaimStaleJobs()) in @forge-fr/queue.
+- Added Web Standards CompressionStream createCompressionMiddleware(), SHA-256 conditional createEtagMiddleware(), and idempotent attachProcessShutdown() POSIX signal handlers.
+
+### Executable Documentation Examples & Reproducible Benchmark Suite (Features)
+
+- **Packages**: `@forge-fr/core`, `@forge-fr/http`, `@forge-fr/validation`
+
+- Built scripts/verify-docs-examples.mjs to typecheck (NodeNext + exactOptionalPropertyTypes), bundle, and execute every forge-example code block across both Node.js v22.23.5 and Bun 1.4.4.
+- Created the reproducible benchmarks/ suite (run-all.mjs, isolated probes, percentile math, and parity tests) comparing ForgeJS against Hono and Fastify across identical 24-route tables.
+
+## Phases 0–6 (2026-11-25) — Core Architecture, HTTP Engine, Data/ORM, Auth, Security, Observability, Infra & CLI
+
+Foundational build-out of ForgeJS from Architecture Decision Records (ADR/0001–0006) through the core DI kernel, Web Standards HTTP/router/validation layers, PostgreSQL/Drizzle/Prisma, auth/RBAC, OWASP security, logging/OTel, cache/queue/storage, OpenAPI/WebSockets, and the forge CLI.
+
+### Phase 6 — Cache, Queue, Storage, OpenAPI 3.1, WebSockets & Official CLI (Features)
+
+- **Packages**: `@forge-fr/cli`, `@forge-fr/openapi`, `@forge-fr/cache`, `@forge-fr/queue`, `@forge-fr/storage`, `@forge-fr/http`, `@forge-fr/node`, `@forge-fr/bun`, `@forge-fr/testing`
+
+- Created @forge-fr/cli (forge new, generate, plugin add, doctor, build, dev, start, test) with canonical path confinement and shell: false execution.
+- Created @forge-fr/openapi (OpenAPI 3.1.0 generator + XSS-escaped CSP Swagger UI) and cross-runtime WebSockets (app.ws(), RFC 6455 Node handshake, native Bun.serve websocket, pre-upgrade auth & CSWSH Origin allowlist).
+- Created @forge-fr/cache (O(1) LRU memory + cursor SCAN Redis + single-flight getOrSet), @forge-fr/queue (priority queue, idempotency, backoff, DLQ), and @forge-fr/storage (memory/local symlink-jailed FS/Web Crypto AWS SigV4 S3 with magic-byte validation).
+
+### Phase 5 — OWASP ASVS 5.0.0 Security Suite & Structured Observability (Security)
+
+- **Packages**: `@forge-fr/security`, `@forge-fr/logger`
+
+- Created @forge-fr/security with security headers/CSP, strict fail-fast CORS, Fetch Metadata + constant-time CSRF, hardened cookies, proxy-safe rate limiting, input/path confinement, and SSRF-safe outbound createSafeFetch().
+- Created @forge-fr/logger with Pino adapter, recursive secret/URL/CRLF redaction, request correlation IDs, OpenTelemetry trace/metric middleware, and liveness/readiness health endpoints.
+
+### Phase 4 — Database Core, Drizzle/Prisma Adapters, Auth & Authorization (Features)
+
+- **Packages**: `@forge-fr/database`, `@forge-fr/drizzle`, `@forge-fr/prisma`, `@forge-fr/auth`, `@forge-fr/authorization`
+
+- Created @forge-fr/database (SQLSTATE error normalization, transactions, checksummed migration coordinator, native postgres-js adapter), @forge-fr/drizzle, and @forge-fr/prisma preserving native ORM APIs.
+- Created @forge-fr/auth with cross-runtime Argon2id password hashing, algorithm-pinned JWT/JWKS via jose, SHA-256 hashed sessions, API keys, OAuth 2.0/OIDC PKCE, and Better Auth mounting.
+- Created @forge-fr/authorization with segment-strict RBAC, deny-overrides-allow async policy engine, anti-IDOR ownership guards, and multi-tenant isolation middleware.
+
+### Phase 3 — SemVer 2.0.0 Engine, Plugin DAG & Capability-Scoped Plugin Context (Features)
+
+- **Packages**: `@forge-fr/core`, `@forge-fr/testing`
+
+- Added SemVer 2.0.0 parser/range matcher, declarative definePlugin(), bidirectional conflict detection, and deterministic topological DAG dependency resolution.
+- Added frozen capability-scoped PluginContext, Standard Schema v1 configSchema validation, provider export encapsulation, HealthRegistry, and @forge-fr/testing createPluginTestHarness().
+
+### Phase 2 — Radix Router, Web Standards HTTP Engine, Adapters & Validation (Features)
+
+- **Packages**: `@forge-fr/router`, `@forge-fr/http`, `@forge-fr/node`, `@forge-fr/bun`, `@forge-fr/validation`, `@forge-fr/testing`
+
+- Created @forge-fr/router (segment radix tree, static/constrained/dynamic/wildcard precedence, 404/405 Allow headers, prototype-pollution protection) and @forge-fr/http (ForgeContext, tiered middleware, 7 lifecycle hooks, bounded parsers, SSE).
+- Created @forge-fr/node (native node:http adapter), @forge-fr/bun (native Bun.serve adapter), @forge-fr/testing (MemoryAdapter, createTestClient, shared adapter contract suite), and @forge-fr/validation (Zod v3/v4, Valibot v1, custom Standard Schema).
+
+### Phase 1 — Monorepo Bootstrap, @forge-fr/core Primitives, DI Container & Kernel (Features)
+
+- **Packages**: `@forge-fr/core`
+
+- Implemented ForgeError taxonomy, SecretValue<T>, ForgeLogger contract, immutable ConfigManager, EventDispatcher, and priority-ordered HookRegistry.
+- Implemented composition-first DI container (singleton/transient/request scopes, captive-dependency protection, circular dependency traces, LIFO async disposal), defineModule(), and 7-stage ApplicationKernel.
+
+### Phase 0 — Architecture Specifications & Decision Records (Packaging)
+
+- **Packages**: `@forge-fr/core`
+
+- Authored MASTER_SPEC.md, ARCHITECTURE.md, ROADMAP.md, TESTING_STRATEGY.md, SECURITY.md, PACKAGE_STRATEGY.md, and ADR/0001 through ADR/0006.
+- Audited live npm registry metadata across candidate dependencies and initialized repository tracking ledgers (CHANGELOG.md, DECISIONS.md, TEST_RESULTS.md, KNOWN_ISSUES.md).
 
 ---
 
@@ -930,11 +1206,11 @@ registerOpenApiRoutes(app, {
 
 ForgeJS is an open-source TypeScript backend framework built on standard web APIs (Request, Response, Headers, Streams, and Web Crypto) using modern JavaScript modules (ESM).
 
-Instead of locking your business logic to one server runtime or relying on complex class decorators, ForgeJS separates your app code from the server layer across 21 focused @forge-fr/* packages synchronized at v1.0.0.
+Instead of locking your business logic to one server runtime or relying on complex class decorators, ForgeJS separates your app code from the server layer across 25 focused @forge-fr/* packages synchronized at v1.0.0.
 
-- 16 of the 21 packages have zero third-party runtime dependencies, keeping installs small and predictable.
+- 20 of the 25 packages have zero third-party runtime dependencies, keeping installs small and predictable.
 - Tested locally on Node.js v22.23.5 and Bun 1.4.4, plus an edge runtime adapter (@forge-fr/edge) for Cloudflare Workers and Deno.
-- 63 automated boundary checks verify that core framework packages never accidentally import Node-only or Bun-only APIs.
+- 75 automated boundary checks verify that core framework packages never accidentally import Node-only or Bun-only APIs.
 
 ## Design philosophy & framework comparison
 
@@ -975,7 +1251,7 @@ ForgeJS favors clear, explicit wiring over hidden framework magic. You pass type
 
 > **TIP: Installing @forge-fr/* from npm or GitHub Packages**
 >
-> All 21 @forge-fr/* packages (v1.0.0) are published under the @forge-fr/* scope for public npm (registry.npmjs.org) and mirrored on GitHub Packages (npm.pkg.github.com).
+> All 25 @forge-fr/* packages (v1.0.0) are published under the @forge-fr/* scope for public npm (registry.npmjs.org) and mirrored on GitHub Packages (npm.pkg.github.com).
 
 ## Install packages or scaffold with CLI
 
@@ -1301,12 +1577,12 @@ src/
 
 # Architecture
 
-> How ForgeJS organizes code into 6 clear layers enforced by 60 automated boundary checks across all 20 packages.
+> How ForgeJS organizes code into 6 clear layers enforced by 75 automated boundary checks across all 25 packages.
 
 - **Section**: Core Concepts
 - **Packages**: @forge-fr/core, @forge-fr/router, @forge-fr/http
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-12-02
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/concepts/architecture
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/concepts/architecture.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/architecture.md
@@ -1317,15 +1593,15 @@ ForgeJS keeps your business logic separate from server runtimes and database dri
 
 | Layer | Packages | Role & Boundary Rule |
 | --- | --- | --- |
-| Application | Your controllers + @forge-fr/http + @forge-fr/validation | Turns HTTP and WebSocket requests into typed calls to your services |
+| Application | Your controllers + @forge-fr/http + @forge-fr/validation + @forge-fr/openapi + @forge-fr/client | Turns HTTP, RPC, and WebSocket requests into typed calls to your services |
 | Domain | Your defineModule() services + @forge-fr/authorization | Pure business logic; never imports Node or Bun globals |
-| Infrastructure | database, drizzle, prisma, auth, security, logger, cache, queue, storage | Connects external tools through permission-checked plugins |
+| Infrastructure | config, database, drizzle, prisma, auth, security, logger, cache, queue, storage, webhooks, mail, ai | Connects external tools through permission-checked plugins |
 | Framework Core | @forge-fr/core, @forge-fr/router, @forge-fr/http | Zero third-party dependencies; built only on standard Web APIs |
 | Runtime Adapters | @forge-fr/node, @forge-fr/bun, @forge-fr/edge, @forge-fr/testing | Connects the app to Node.js, Bun, Edge workers, or in-memory tests |
 
 ## Automated boundary checks
 
-The test suite runs 60 automated checks across all 20 packages to confirm there are no forbidden runtime globals (like node:* or Bun) in core packages, no circular package dependencies, and valid ESM exports.
+The test suite runs 75 automated checks across all 25 packages to confirm there are no forbidden runtime globals (like node:* or Bun) in core packages, no circular package dependencies, and valid ESM exports.
 
 > **NOTE: Why keeping @forge-fr/core runtime-free matters**
 >
@@ -1340,7 +1616,7 @@ The test suite runs 60 automated checks across all 20 packages to confirm there 
 - **Section**: Core Concepts
 - **Packages**: @forge-fr/core
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/concepts/lifecycle
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/concepts/lifecycle.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/architecture.md
@@ -1357,9 +1633,9 @@ The test suite runs 60 automated checks across all 20 packages to confirm there 
 | shutdown | ready → shutting_down → shutdown | Finishes active requests and stops plugins in reverse order |
 | dispose | shutdown → disposing → disposed | Runs cleanup callbacks (last-in, first-out) and frees resources |
 
-## Watching lifecycle events & automatic boot rollback
+## Preparing DI ahead of start & automatic boot rollback
 
-Listen to kernel.events.on("lifecycle:stage") or register hooks with kernel.hooks.add(). If a plugin fails while starting, ApplicationKernel automatically cleans up everything that already started in reverse order before throwing the error.
+Call await kernel.prepare() when you want to validate configuration and wire all DI providers without opening database pools or network listeners yet. You can resolve tokens directly with kernel.resolve(Token), kernel.resolveOptional(Token), and kernel.has(Token). If a plugin fails during start, ApplicationKernel cleans up everything in reverse order before throwing.
 
 **File: `src/kernel.ts`**
 
@@ -1376,6 +1652,7 @@ kernel.hooks.add('ready', async () => {
   console.info('All modules and plugins are ready');
 });
 
+await kernel.prepare(); // Configures and wires DI before async I/O starts
 await kernel.start();
 await kernel.shutdown();
 ```
@@ -1501,14 +1778,14 @@ await container.dispose();
 - **Section**: Core Concepts
 - **Packages**: @forge-fr/core
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/concepts/modules
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/concepts/modules.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/architecture.md
 
-## Private by default, shared only when exported
+## Private by default, with first-class controllers & metadata
 
-Services registered inside defineModule() stay private to that module unless you list their tokens in exports. If another module tries to access a private token, ForgeJS stops immediately with ProviderNotVisibleError.
+Services registered inside defineModule() stay private to that module unless you list their tokens in exports. You can also attach controllers?: readonly unknown[] and typed metadata?: TMeta directly to defineModule() so every feature stays a single source of truth for DI, lifecycle hooks, and routes.
 
 **File: `src/modules/billing.module.ts`**
 
@@ -1530,11 +1807,12 @@ export const BillingModule = defineModule({
     },
   ],
   exports: [BillingServiceToken],
+  metadata: { basePath: '/billing' },
 });
 
 const kernel = createKernel({ modules: [BillingModule] });
 await kernel.start();
-const billing = kernel.container.resolve(BillingServiceToken);
+const billing = kernel.resolve(BillingServiceToken);
 console.info('Total cents:', billing.total());
 ```
 
@@ -1552,7 +1830,7 @@ console.info('Total cents:', billing.total());
 - **Section**: Core Concepts
 - **Packages**: @forge-fr/core, @forge-fr/http
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/concepts/error-handling
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/concepts/error-handling.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/architecture.md
@@ -1561,7 +1839,7 @@ console.info('Total cents:', billing.total());
 
 | Class | HTTP Status | Shown to Client? | Common Use Case |
 | --- | --- | --- | --- |
-| ValidationError | 400 | Yes (safe field issues) | Invalid params, query, headers, or JSON body |
+| ValidationError | 400 | Yes (safe field issues) | Invalid params, query, headers, or JSON body (accepts object or array details) |
 | UnauthorizedError | 401 | Yes | Missing, expired, or invalid login credentials |
 | ForbiddenError | 403 | Yes | User is logged in but lacks permission or tenant access |
 | NotFoundError | 404 | Yes | Requested record or route does not exist |
@@ -1571,7 +1849,7 @@ console.info('Total cents:', billing.total());
 
 ## Safe production error responses
 
-Unexpected errors are automatically wrapped by normalizeError() into InternalError with expose: false. In production, clients receive only a generic message, error code, and requestId — never stack traces or database URLs.
+Unexpected errors are automatically wrapped by normalizeError() into InternalError with expose: false. ValidationError and ForgeErrorOptions accept both key-value records and array details (Record<string, unknown> | readonly unknown[]), so you can pass Zod issues or string lists directly.
 
 **File: `src/errors.ts`**
 
@@ -1687,16 +1965,17 @@ forge generate service users
 - **Section**: HTTP & API Development
 - **Packages**: @forge-fr/http
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/http/request-and-response
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/http/request-and-response.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/http-and-validation.md
 
-## Size-limited body readers & response helpers
+## Size-limited body readers, Node multipart streams & response helpers
 
 - Built-in body readers (JSON, text, bytes, form URL-encoded, and multipart) enforce a 1 MiB default limit even when clients omit Content-Length.
 - Requests larger than the limit stop streaming right away and return HTTP 413 Payload Too Large.
-- Use ctx.json(), ctx.text(), ctx.html(), ctx.bytes(), ctx.empty(), and ctx.redirect() to build clean responses quickly.
+- For Node.js IncomingMessage or Express req streams, parseNodeMultipart(req, { verifyMagicBytes: true }) and readNodeMultipartStream() provide a zero-Multer one-liner with size bounds, filename sanitization, and magic-byte verification.
+- Use ctx.json(), ctx.jsonString() (zero-stringify fast path for pre-serialized JSON), ctx.text(), ctx.html(), ctx.binary(), ctx.download(), ctx.stream(), ctx.empty(), and ctx.redirect() to build clean responses quickly.
 - ctx.requestId is generated on demand when read or on errors (incoming ID headers are ignored unless trustRequestId: true).
 
 ## Built-in compression & ETag 304 caching
@@ -2257,14 +2536,14 @@ const sessions = createSessionManager({
 - **Section**: Authentication & Security
 - **Packages**: @forge-fr/authorization
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/security/authorization
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/security/authorization.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/data-and-auth.md
 
 ## Roles, custom rules & multi-tenant boundaries
 
-createAuthorizer() evaluates roles, explicit denials, custom attribute rules, and tenant matching consistently in both HTTP routes and domain services via authorizer.forActor(actor). Any deny rule always wins over allow.
+createAuthorizer() evaluates roles, explicit denials, custom attribute rules, and tenant matching consistently in both HTTP routes and domain services via authorizer.forActor(actor). Both string UUIDs and integer SQL primary keys (string | number) are supported in assertOwnership() and assertTenantIsolation(), along with custom forbidden error messages via { message }.
 
 **File: `src/authz.ts`**
 
@@ -2296,15 +2575,15 @@ const authorizer = createAuthorizer({
 });
 
 const billing = authorizer.forActor({
-  subject: 'u-10',
-  tenantId: 'tenant-a',
+  subject: 10,
+  tenantId: 42,
   roles: ['billingAdmin'],
   permissions: [],
   scopes: [],
 });
 
-const decision = await billing.evaluate('invoice:update', { tenantId: 'tenant-a' });
-assertOwnership(billing.actor, { ownerId: 'u-10' });
+const decision = await billing.evaluate('invoice:update', { tenantId: 42 });
+assertOwnership(billing.actor, { ownerId: 10 }, { message: 'Only the invoice owner can edit this record' });
 ```
 
 ---
@@ -2468,7 +2747,7 @@ const MetricsPortToken = createToken<number>('metrics.port');
 const MetricsPlugin = definePlugin({
   name: 'metrics-plugin',
   version: '1.0.0',
-  forgeVersion: '^1.0.0-rc.1',
+  forgeVersion: '^1.0.0',
   capabilities: ['di:register', 'health:register'],
   configSchema: z.object({ port: z.number().int().min(1024).default(9090) }),
   register(ctx, config) {
@@ -2662,12 +2941,14 @@ await worker.stop({ timeoutMs: 5_000 });
 - **Section**: Advanced Features
 - **Packages**: @forge-fr/core
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/advanced/events-and-hooks
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/advanced/events-and-hooks.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/architecture.md
 
 ## Choose how listener errors behave
+
+EventMap accepts any object or TypeScript interface directly without requiring an index signature.
 
 | Error Strategy | What Happens If a Listener Throws |
 | --- | --- |
@@ -2680,7 +2961,9 @@ await worker.stop({ timeoutMs: 5_000 });
 ```ts
 import { createEventDispatcher, createHookRegistry } from '@forge-fr/core';
 
-type AppEvents = { 'user.created': { id: string; email: string } };
+interface AppEvents {
+  'user.created': { id: string; email: string };
+}
 const events = createEventDispatcher<AppEvents>({ errorStrategy: 'collect' });
 
 events.on('user.created', ({ id }) => {
@@ -2891,7 +3174,7 @@ await client.close();
 - **Section**: Testing & Production
 - **Packages**: @forge-fr/node, @forge-fr/bun, @forge-fr/edge
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/deployment/runtime-compatibility
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/deployment/runtime-compatibility.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/RUNTIME_COMPATIBILITY.md
@@ -2900,11 +3183,33 @@ await client.close();
 
 | Runtime | Supported Version | Local Verification | CI Matrix |
 | --- | --- | --- | --- |
-| Node.js 22 LTS | >= 22.18.0 | Tested locally (v22.23.5 — 21/21 smoke) | ubuntu · macos · windows |
+| Node.js 22 LTS | >= 22.18.0 | Tested locally (v22.23.5 — 25/25 workspace builds) | ubuntu · macos · windows |
 | Bun 1.4+ | >= 1.4.0 | Tested locally (1.4.4 — 23/23 smoke) | ubuntu · macos (1.4.4) |
 | Cloudflare / Edge | Web Fetch API | Unit & bundle verified (no local workerd/deno binary) | Included in Node & Bun jobs |
 | Node.js 24 LTS | >= 22.18.0 | Not installed locally | ubuntu-latest (Node 24) |
 | PostgreSQL 16 | postgres-js / Drizzle / Prisma | Skipped locally (no Docker daemon) | postgres:16-alpine service job |
+
+## Mount on Express, Connect & Vite middlewares (@forge-fr/node)
+
+Use toNodeHandler(app) for standalone http.createServer() handlers or createNodeMiddleware(app) when mounting a ForgeJS app inside Express, Connect, or vite.middlewares (delegating unmatched 404 routes to next() automatically).
+
+**File: `server.ts`**
+
+```ts
+import express from 'express';
+import { createHttpApp } from '@forge-fr/http';
+import { createNodeMiddleware, toNodeHandler } from '@forge-fr/node';
+
+const forgeApp = createHttpApp();
+forgeApp.get('/api/health', (ctx) => ctx.json({ ok: true }));
+
+// 1. Mount inside Express or Vite dev server (falls through on 404 via next())
+const expressApp = express();
+expressApp.use(createNodeMiddleware(forgeApp));
+
+// 2. Or use directly with Node http.createServer(toNodeHandler(forgeApp))
+export const nodeHandler = toNodeHandler(forgeApp);
+```
 
 ## Cloudflare Workers & Deno Deploy (@forge-fr/edge)
 
@@ -3008,19 +3313,21 @@ attachProcessShutdown(server, {
 
 ## Measured results (Node.js v22.23.5 & Bun 1.4.4)
 
-Measured on Linux 4.19.0-gvisor (x64, 2 vCPU, 4096 MB RAM) comparing ForgeJS against Hono ^4.13.22 and Fastify ^5.12.8 across the same 24-route setup (concurrency = 24, warmup = 600ms, duration = 1200ms).
+Measured on Linux 4.19.0-gvisor (x64, 2 vCPU, 4096 MB RAM) comparing ForgeJS against Elysia ^1.4.32, Hono ^4.13.22, Fastify ^5.12.8, NestJS Fastify ^12.6.3, and Express ^4.21.2 across the same 24-route setup (concurrency = 24, warmup = 600ms, duration = 1200ms).
 
-| Benchmark Scenario | ForgeJS | Hono | Fastify |
-| --- | --- | --- | --- |
-| Node 22 — In-Process Static JSON (ops/s) | 317,446 | 131,194 | 15,197 |
-| Node 22 — In-Process 5-Middleware (ops/s) | 254,577 | 97,585 | 22,392 |
-| Node 22 — Live HTTP Static JSON (req/s) | 3,867.36 | 3,724.83 | 3,864.97 |
-| Node 22 — Live HTTP 5-Middleware (req/s) | 3,977.83 | 3,755.81 | 3,898.31 |
-| Node 22 — Live HTTP Zod POST (req/s) | 3,336.7 | 3,062.38 | 3,435.71 |
-| Bun 1.4 — In-Process Static JSON (ops/s) | 721,724 | 525,907 | 44,613 |
-| Bun 1.4 — Live HTTP 5-Middleware (req/s) | 8,216.07 | 7,005.5 | 6,796.26 |
-| Bun 1.4 — Live HTTP Static JSON (req/s) | 7,275.57 | 7,570.29 | 6,538.15 |
-| Cold Start Median — Node 22 / Bun 1.4 (ms) | 61.01 / 11.08 | 61.44 / 10.79 | 163.92 / 112.25 |
+| Benchmark Scenario | ForgeJS | Elysia | Hono | Fastify | NestJS | Express |
+| --- | --- | --- | --- | --- | --- | --- |
+| Node 22 — In-Process Static JSON (ops/s) | 306,148 | 140,463 | 130,076 | 25,455 | 18,413 | 6,852 |
+| Node 22 — In-Process 5-Middleware (ops/s) | 247,782 | 119,704 | 97,269 | 24,425 | 14,187 | 8,042 |
+| Node 22 — In-Process Zod POST (ops/s) | 49,161 | 43,313 | 42,701 | 13,569 | 10,675 | 4,212 |
+| Node 22 — Live HTTP Static JSON (req/s) | 3,837.23 | 4,026.93 | 3,925.11 | 3,870.83 | 3,412.18 | 2,166.74 |
+| Node 22 — Live HTTP 5-Middleware (req/s) | 4,625.94 | 4,488.38 | 4,244.77 | 4,577.14 | 3,552.14 | 2,246.65 |
+| Node 22 — Live HTTP Zod POST (req/s) | 3,614.32 | 2,238.24 | 3,587.74 | 3,671.84 | 3,216.83 | 1,963.57 |
+| Bun 1.4 — In-Process Static JSON (ops/s) | 759,025 | 900,146 | 475,506 | 34,544 | 27,131 | 23,635 |
+| Bun 1.4 — Live HTTP Param+Query (req/s) | 6,534.87 | 6,254.69 | 6,222.75 | 4,689.70 | 4,132.81 | 3,600.79 |
+| Bun 1.4 — Live HTTP 5-Middleware (req/s) | 6,228.92 | 7,098.36 | 5,992.08 | 4,538.23 | 3,954.61 | 2,610.99 |
+| Bun 1.4 — Live HTTP Static JSON (req/s) | 5,947.27 | 6,987.42 | 6,291.22 | 5,022.95 | 4,501.26 | 4,277.16 |
+| Cold Start Median — Node 22 / Bun 1.4 (ms) | 191.45 / 72.70 | 374.43 / 132.49 | 180.85 / 60.79 | 378.14 / 257.85 | 900.78 / 515.83 | 261.41 / 155.36 |
 
 ## Run the exact same benchmarks locally
 
@@ -3109,7 +3416,7 @@ forge doctor --json
 
 - Strict TypeScript (strict, exactOptionalPropertyTypes, noUncheckedIndexedAccess) and pure ESM across every package.
 - No node:* or Bun globals inside core, router, http, validation, openapi, authorization, security, or edge.
-- All 20 packages stay on matching versions with zero circular package dependencies.
+- All 25 packages stay on matching versions with zero circular package dependencies.
 
 ## Run the full verification suite
 
@@ -3157,7 +3464,8 @@ bun scripts/verify-docs-examples.mjs
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "peerDependencies": {
     "@forge-fr/core": "^1.0.0"
@@ -3169,39 +3477,41 @@ bun scripts/verify-docs-examples.mjs
 
 # Release & Versioning
 
-> Semantic Versioning across all 21 @forge-fr/* packages, what shipped in v1.0.0 General Availability, and how public npm and GitHub Packages releases run.
+> Semantic Versioning across all 25 @forge-fr/* packages, what shipped in v1.0.0 General Availability, and how public npm and GitHub Packages releases run.
 
 - **Section**: Community & Contributing
-- **Packages**: @forge-fr/core, @forge-fr/config, @forge-fr/http, @forge-fr/database, @forge-fr/openapi, @forge-fr/queue, @forge-fr/cli
+- **Packages**: @forge-fr/core, @forge-fr/config, @forge-fr/http, @forge-fr/database, @forge-fr/client, @forge-fr/webhooks, @forge-fr/mail, @forge-fr/ai, @forge-fr/cli
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-12-02
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/community/release-and-versioning
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/community/release-and-versioning.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/CHANGELOG.md
 
-## What shipped in v1.0.0 General Availability (2026-11-27)
+## What shipped in v1.0.0 General Availability & Ecosystem Expansion
 
-v1.0.0 completes all 7 production-readiness milestones across all 21 @forge-fr/* packages, adding typed configuration, context state keys, streaming multipart uploads, Unit of Work transactions, auto-discovered OpenAPI 3.1, a modular CRUD CLI generator, Edge-native auth & real-time pub-sub, and distributed job scheduling with transactional outbox delivery.
+v1.0.0 completes all 7 production-readiness milestones across the workspace, expanded to 25 @forge-fr/* packages, 15 official plugins, and 6 deploy-ready starter templates in examples/.
 
-- @forge-fr/config & Typed Context State: Added @forge-fr/config (defineConfig, loadConfig, createConfigPlugin) with Standard Schema v1 validation and secret redaction, plus symbol-backed ContextKey<T> (ctx.set/get/has/require) across HTTP and WebSocket connections.
-- @forge-fr/http & @forge-fr/security: Added streaming ctx.body.multipartStream(), magic-byte MIME verification, RFC 6266 ctx.download(), unified createSecurityMiddleware composer, and sliding-window + Redis/Postgres RateLimitStore adapters.
-- @forge-fr/database, @forge-fr/drizzle & @forge-fr/prisma: Added UnitOfWork (uow.run()), TransactionContext (.afterCommit() / .afterRollback()), defineRepository(), createDrizzleUnitOfWork(), and createPrismaUnitOfWork().
-- @forge-fr/validation & @forge-fr/openapi: Added automatic OpenAPI 3.1 schema discovery directly from validatedHandler(), complete Zod v3/v4 & Valibot reflection, multipart/binary media types, and guarded Swagger UI in production.
-- @forge-fr/cli: Added modular code generation (forge generate resource|module|schema|repository|service|controller) with singular/plural inflection, --dry-run, and collision protection.
-- @forge-fr/auth & @forge-fr/http/realtime: Lazy-loaded native @node-rs/argon2 and postgres drivers for zero-alias Edge bundling, added createWebCryptoPasswordHasher (PBKDF2-HMAC-SHA256), and added RealtimeHub room/topic pub-sub with SSE Last-Event-ID replay.
+- End-to-End Type-Safe RPC (@forge-fr/client): Zero-codegen shared contracts, typed proxy/fetch callers, typed error envelopes, retries, and timeouts across browser, Node.js, Bun, and Edge.
+- Multi-Engine Edge DB, Cache & Storage: Added SQLite/LibSQL/Turso, Cloudflare D1, MySQL/PlanetScale, and Neon HTTP adapters in @forge-fr/database, plus Cloudflare KV, Upstash Redis REST, and Cloudflare R2.
+- Horizontal Realtime Scaling (@forge-fr/http): Added distributed RealtimeRoomHub, presence sync, Redis Pub/Sub backplane adapter, backpressure caps, and heartbeat sweeps.
+- Production Ecosystem Plugins: Added zero-dependency Edge-safe @forge-fr/webhooks (HMAC-SHA256 verification & signed delivery), @forge-fr/mail (Resend, Postmark, SendGrid, templates), and @forge-fr/ai (OpenAI, Anthropic, Gemini SSE streaming & tool-calling).
+- Deploy-Ready Starter Templates (examples/): Added 6 complete runnable starter backends (Node Docker API, Cloudflare Workers + D1 + Drizzle, Bun + PostgreSQL + Queue, Realtime Chat Cluster, Production SaaS Webhooks/Mail, AI Streaming RPC Fullstack).
+- @forge-fr/core & @forge-fr/authorization DX: Added kernel.prepare(), kernel.resolve(), kernel.resolveOptional(), and kernel.has(), interface-friendly EventMap, first-class controllers & typed metadata in defineModule(), and numeric string | number IDs in ownership/tenant guards.
+- @forge-fr/node & @forge-fr/http Bridges: Added toNodeHandler() and createNodeMiddleware() for Express, Connect, and Vite middlewares, plus readNodeMultipartStream() and parseNodeMultipart() with automatic magic-byte verification.
+- Packaging Hygiene across all 25 packages: Explicit "./package.json": "./package.json" exports enforced by workspace and isolated tarball validators.
 - @forge-fr/queue: Added createJobScheduler (5/6-field cron + IANA timezones + distributed Redis/Postgres lease locks), createTransactionalOutbox (atomic DB outbox + SKIP LOCKED relay), and createDurableEventBridge (EventDispatcher -> Queue with DLQ replay).
 
 ## Automated publishing in dependency order to npm and GitHub Packages
 
-GitHub Actions workflows (.github/workflows/release.yml and github-packages.yml) validate, test, audit, and publish all 21 @forge-fr/* packages in strict topological dependency order (core → config → router → http → ... → cli) to the public npm registry (https://registry.npmjs.org) with npm OIDC provenance and to GitHub Packages.
+GitHub Actions workflows (.github/workflows/release.yml and github-packages.yml) validate, test, audit, and publish all 25 @forge-fr/* packages in strict topological dependency order (core → config → router → http → ... → cli) to the public npm registry (https://registry.npmjs.org) with npm OIDC provenance and to GitHub Packages.
 
 | Release Detail | Current Value |
 | --- | --- |
-| Current Release | 1.0.0 General Availability (all 21 @forge-fr/* packages) |
+| Current Release | 1.0.0 General Availability (all 25 @forge-fr/* packages) |
 | License | MIT |
 | Public Repository | https://github.com/forge-fr/forgejs |
 | Registries | https://registry.npmjs.org (primary) & https://npm.pkg.github.com (mirror) |
-| Verification | 21/21 tarballs checked on Node 22, Bun 1.4, and bundled Cloudflare Worker |
+| Verification | 25/25 workspace builds verified on Node 22 & Bun 1.4 with 75/75 boundary checks |
 
 ---
 
@@ -3227,7 +3537,7 @@ ForgeJS ships official plugins and UnitOfWork adapters for PostgreSQL (@forge-fr
 
 ## Where can I install v1.0.0 packages?
 
-All 21 packages are published at v1.0.0 under the @forge-fr/* scope on public npm (https://registry.npmjs.org) and mirrored on GitHub Packages (https://npm.pkg.github.com) from https://github.com/forge-fr/forgejs.
+All 25 packages are published at v1.0.0 under the @forge-fr/* scope on public npm (https://registry.npmjs.org) and mirrored on GitHub Packages (https://npm.pkg.github.com) from https://github.com/forge-fr/forgejs.
 
 ## Does ForgeJS make my app automatically secure?
 
@@ -3235,7 +3545,7 @@ No framework can guarantee full app security on its own. ForgeJS ships safe HTTP
 
 ---
 
-# ForgeJS API Reference (21 Packages)
+# ForgeJS API Reference (25 Packages)
 
 > Complete package directory and public TypeScript API overview for ForgeJS v1.0.0.
 
@@ -3264,13 +3574,17 @@ No framework can guarantee full app security on its own. ForgeJS ships safe HTTP
 | `@forge-fr/queue` | Infrastructure | 25.1 kB | Zero deps | [queue.md](https://github.com/forge-fr/forgejs/api/queue.md) |
 | `@forge-fr/storage` | Infrastructure | 22.5 kB | Zero deps | [storage.md](https://github.com/forge-fr/forgejs/api/storage.md) |
 | `@forge-fr/openapi` | Adapter Layer | 17.5 kB | Zero deps | [openapi.md](https://github.com/forge-fr/forgejs/api/openapi.md) |
+| `@forge-fr/client` | Tooling / CLI | 14.2 kB | Zero deps | [client.md](https://github.com/forge-fr/forgejs/api/client.md) |
+| `@forge-fr/webhooks` | Infrastructure | 12.4 kB | Zero deps | [webhooks.md](https://github.com/forge-fr/forgejs/api/webhooks.md) |
+| `@forge-fr/mail` | Infrastructure | 11.8 kB | Zero deps | [mail.md](https://github.com/forge-fr/forgejs/api/mail.md) |
+| `@forge-fr/ai` | Infrastructure | 12.1 kB | Zero deps | [ai.md](https://github.com/forge-fr/forgejs/api/ai.md) |
 | `@forge-fr/cli` | Tooling / CLI | 20.5 kB | Zero deps | [cli.md](https://github.com/forge-fr/forgejs/api/cli.md) |
 
 ---
 
 # @forge-fr/core
 
-> App startup lifecycle, typed service container, isolated feature modules, permission-checked plugins, config, events, errors, secrets, and health checks.
+> App startup lifecycle (prepare/start), typed service container, isolated modules with controllers/metadata, permission-checked plugins, config, interface-friendly EventDispatcher, errors, secrets, and health checks.
 
 - **Version**: v1.0.0
 - **Layer**: Framework Core
@@ -3317,6 +3631,8 @@ await kernel.start();
 
 ### Application Kernel
 
+ApplicationKernel provides kernel.prepare() to wire DI without starting network/IO, plus direct kernel.resolve(), kernel.resolveOptional(), and kernel.has() helpers.
+
 - **Values**: `createKernel`, `KernelConfigToken`, `KernelEventsToken`, `KernelLoggerToken`, `LifecycleError`
 - **Types**: `AnyForgePlugin`, `ApplicationKernel`, `KernelEventMap`, `KernelHookContext`, `KernelHooks`, `KernelOptions`, `KernelPluginInput`, `KernelState`, `LifecycleErrorEvent`, `LifecycleStage`, `LifecycleStageEvent`
 
@@ -3327,8 +3643,10 @@ await kernel.start();
 
 ### Modules
 
+defineModule<TMeta>() preserves first-class controllers?: readonly unknown[] and typed metadata?: Readonly<TMeta> on the frozen module object.
+
 - **Values**: `defineModule`, `createModuleRegistry`, `CircularModuleDependencyError`, `ModuleConfigurationError`, `ProviderNotVisibleError`
-- **Types**: `AnyProviderDefinition`, `ForgeModule`, `ModuleConfigureContext`, `ModuleDefinition`, `ModuleLifecycleContext`, `ModuleRegistry`, `ModuleRegistryOptions`
+- **Types**: `AnyForgeModule`, `AnyProviderDefinition`, `ForgeModule`, `ModuleConfigureContext`, `ModuleDefinition`, `ModuleLifecycleContext`, `ModuleRegistry`, `ModuleRegistryOptions`
 
 ### Plugins & SemVer
 
@@ -3337,8 +3655,10 @@ await kernel.start();
 
 ### Errors & Secrets
 
+ErrorDetails accepts Record<string, unknown> | readonly unknown[], allowing Zod issue arrays or string lists directly in ValidationError.
+
 - **Values**: `ForgeError`, `ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`, `ConfigurationError`, `InternalError`, `isForgeError`, `normalizeError`, `secret`, `isSecretValue`, `REDACTED_PLACEHOLDER`
-- **Types**: `ForgeErrorOptions`, `PublicErrorBody`, `PublicErrorSerializationOptions`, `SecretValue`
+- **Types**: `ErrorDetails`, `ForgeErrorOptions`, `PublicErrorBody`, `PublicErrorSerializationOptions`, `SecretValue`
 
 ### Configuration, Logging, Events, Hooks & Health
 
@@ -3459,7 +3779,7 @@ const matched = router.match('GET', '/users/42');
 
 # @forge-fr/http
 
-> Web-standard HTTP server with typed ContextKey<T> state, layered middleware, streaming multipart/binary body readers, SSE/WebSocket pub-sub RealtimeHub, compression, and ETags.
+> Web-standard HTTP server with typed ContextKey<T>, streaming multipart/binary readers, SSE/WebSocket RealtimeHub with multi-node pub/sub & cluster presence, compression, and ETags.
 
 - **Version**: v1.0.0
 - **Layer**: Framework Core
@@ -3480,7 +3800,7 @@ npm install @forge-fr/http
 
 ## Runtime & Error Semantics
 
-- **Runtime**: Built on Web Standards (Request, Response, Headers, ReadableStream, CompressionStream). Zero third-party dependencies; automatically emits native globalThis.Response on Cloudflare Workers, Deno, and Bun.
+- **Runtime**: Built on Web Standards with zero third-party deps. Subpath @forge-fr/http/realtime includes RealtimeHub with Redis, Redis Streams, PostgreSQL LISTEN/NOTIFY, NATS, Cloudflare Durable Objects, BroadcastChannel adapters, and distributed cluster presence stores.
 - **Errors**: Enforces 1 MiB default body limit (PayloadTooLargeError 413), CR/LF/NUL rejection in FastHeaders, and double-next() / post-commit middleware guards.
 
 ## Usage Example
@@ -3504,8 +3824,8 @@ app.get('/ping', (ctx) => ctx.json({ pong: true }));
 
 ### Fast Path, Body Parsers, Negotiation & SSE
 
-- **Values**: `FastHeaders`, `FastResponse`, `attachFastBody`, `copyFastBody`, `createFastResponse`, `getFastBody`, `toNativeResponse`, `DEFAULT_MAX_BODY_BYTES`, `DEFAULT_MAX_MULTIPART_BYTES`, `DEFAULT_MAX_MULTIPART_FIELDS`, `DEFAULT_MAX_MULTIPART_FILES`, `DEFAULT_MAX_MULTIPART_FILE_BYTES`, `readBoundedBytes`, `readBoundedJson`, `readBoundedMultipart`, `readBoundedText`, `readBoundedUrlEncoded`, `readMultipartStream`, `sanitizeUploadFilename`, `verifyUploadMagicBytes`, `formatContentDisposition`, `negotiateContentType`, `parseAcceptHeader`, `createSseEventBuffer`, `createSseResponse`, `extractLastEventId`, `formatSseEvent`
-- **Types**: `BodyParseOptions`, `BinaryBodyInput`, `BinaryResponseOptions`, `ContentDispositionType`, `DownloadResponseOptions`, `MultipartParseOptions`, `MultipartStreamFieldPart`, `MultipartStreamFilePart`, `MultipartStreamOptions`, `MultipartStreamPart`, `ParsedMultipart`, `UploadValidationRules`, `UploadedFile`, `RequestBodyReader`, `AcceptMediaRange`, `BufferedSseEvent`, `CreateSseResponseOptions`, `ExtractLastEventIdSource`, `SseEvent`, `SseEventBuffer`, `SseEventBufferOptions`, `SseProducer`, `SseResponseOptions`, `SseStreamController`
+- **Values**: `FastHeaders`, `FastResponse`, `attachFastBody`, `copyFastBody`, `createFastResponse`, `getFastBody`, `toNativeResponse`, `DEFAULT_MAX_BODY_BYTES`, `DEFAULT_MAX_MULTIPART_BYTES`, `DEFAULT_MAX_MULTIPART_FIELDS`, `DEFAULT_MAX_MULTIPART_FILES`, `DEFAULT_MAX_MULTIPART_FILE_BYTES`, `readBoundedBytes`, `readBoundedJson`, `readBoundedMultipart`, `readBoundedText`, `readBoundedUrlEncoded`, `readMultipartStream`, `readNodeMultipartStream`, `parseNodeMultipart`, `nodeRequestToWebRequest`, `sanitizeUploadFilename`, `verifyUploadMagicBytes`, `formatContentDisposition`, `negotiateContentType`, `parseAcceptHeader`, `createSseEventBuffer`, `createSseResponse`, `extractLastEventId`, `formatSseEvent`
+- **Types**: `BodyParseOptions`, `BinaryBodyInput`, `BinaryResponseOptions`, `ContentDispositionType`, `DownloadResponseOptions`, `MultipartParseOptions`, `MultipartStreamFieldPart`, `MultipartStreamFilePart`, `MultipartStreamOptions`, `MultipartStreamPart`, `NodeIncomingMessageLike`, `ParsedMultipart`, `ParsedNodeMultipart`, `UploadValidationRules`, `UploadedFile`, `RequestBodyReader`, `AcceptMediaRange`, `BufferedSseEvent`, `CreateSseResponseOptions`, `ExtractLastEventIdSource`, `SseEvent`, `SseEventBuffer`, `SseEventBufferOptions`, `SseProducer`, `SseResponseOptions`, `SseStreamController`
 
 ### Hooks, WebSockets, Realtime Hub & HTTP Errors
 
@@ -3516,7 +3836,7 @@ app.get('/ping', (ctx) => ctx.json({ pong: true }));
 
 # @forge-fr/node
 
-> Node.js HTTP server adapter with fast direct request handling, native WebSocket upgrades, and clean shutdown on SIGINT/SIGTERM.
+> Node.js HTTP server adapter with fast direct request handling, toNodeHandler/createNodeMiddleware Express & Vite bridges, native WebSocket upgrades, and clean shutdown on SIGINT/SIGTERM.
 
 - **Version**: v1.0.0
 - **Layer**: Adapter Layer
@@ -3537,34 +3857,38 @@ npm install @forge-fr/node
 
 ## Runtime & Error Semantics
 
-- **Runtime**: Requires Node.js >=22.18.0 (verified locally on v22.23.5). Uses native node:http and zero-dep RFC 6455 WebSockets.
+- **Runtime**: Requires Node.js >=22.18.0 (verified locally on v22.23.5). Uses native node:http and zero-dep RFC 6455 WebSockets, plus toNodeHandler / createNodeMiddleware for Express, Connect, and Vite dev middlewares.
 - **Errors**: Propagates client disconnects via AbortSignal and drains active connections cleanly on SIGINT/SIGTERM via attachProcessShutdown.
 
 ## Usage Example
 
 ```ts
 import { createHttpApp } from '@forge-fr/http';
-import { createNodeAdapter, attachProcessShutdown } from '@forge-fr/node';
+import { createNodeAdapter, createNodeMiddleware, attachProcessShutdown } from '@forge-fr/node';
 
 const app = createHttpApp();
 app.get('/health', (ctx) => ctx.json({ ok: true }));
 
+// Standalone Node server:
 const server = await app.listen(createNodeAdapter(), { host: '127.0.0.1', port: 3000 });
 attachProcessShutdown(server);
+
+// Or mount inside Express / Vite middlewares:
+// expressApp.use(createNodeMiddleware(app));
 ```
 
 ## Public Exports
 
-### Node.js Runtime Adapter & Shutdown
+### Node.js Runtime Adapter, Middleware Bridge & Shutdown
 
-- **Values**: `NodeAdapter`, `createNodeAdapter`, `attachProcessShutdown`
-- **Types**: `NodeAdapterOptions`, `ProcessLike`, `ProcessShutdownHandle`, `ProcessShutdownOptions`, `ProcessShutdownTarget`, `ShutdownSignal`
+- **Values**: `NodeAdapter`, `createNodeAdapter`, `toNodeHandler`, `createNodeMiddleware`, `attachProcessShutdown`
+- **Types**: `NodeAdapterOptions`, `NodeHttpHandler`, `ToNodeHandlerOptions`, `ProcessLike`, `ProcessShutdownHandle`, `ProcessShutdownOptions`, `ProcessShutdownTarget`, `ShutdownSignal`
 
 ---
 
 # @forge-fr/bun
 
-> Bun server adapter powered by Bun.serve() with fast HTTP handling, native WebSockets, in-flight request draining, and graceful shutdown.
+> Bun server adapter powered by Bun.serve() with native routes static-route dispatch (staticRoutes: true default), WebSockets, in-flight request draining, and graceful shutdown.
 
 - **Version**: v1.0.0
 - **Layer**: Adapter Layer
@@ -3585,7 +3909,7 @@ npm install @forge-fr/bun
 
 ## Runtime & Error Semantics
 
-- **Runtime**: Requires Bun >=1.4.0 (verified locally on Bun 1.4.4). Automatically selects pure-HTTP mode when no WebSocket routes exist.
+- **Runtime**: Requires Bun >=1.4.0 (verified locally on Bun 1.4.4). Automatically selects pure-HTTP mode when no WebSocket routes exist and compiles parameterless routes directly into Bun.serve({ routes }) (staticRoutes: true by default; pass { staticRoutes: false } to opt out).
 - **Errors**: Enforces maxRequestBodySize and clamped idleTimeout while draining active integer inFlightCount during shutdown.
 
 ## Usage Example
@@ -3597,7 +3921,7 @@ import { createBunAdapter, attachProcessShutdown } from '@forge-fr/bun';
 const app = createHttpApp();
 app.get('/health', (ctx) => ctx.json({ ok: true }));
 
-const server = await app.listen(createBunAdapter(), { host: '127.0.0.1', port: 3000 });
+const server = await app.listen(createBunAdapter({ staticRoutes: true }), { host: '127.0.0.1', port: 3000 });
 attachProcessShutdown(server);
 ```
 
@@ -3606,7 +3930,7 @@ attachProcessShutdown(server);
 ### Bun Runtime Adapter & Shutdown
 
 - **Values**: `BunAdapter`, `createBunAdapter`, `attachProcessShutdown`
-- **Types**: `BunAdapterOptions`, `BunServeLike`, `BunServeOptionsLike`, `BunServerLike`, `BunSocketAddressLike`, `ProcessLike`, `ProcessShutdownHandle`, `ProcessShutdownOptions`, `ProcessShutdownTarget`, `ShutdownSignal`
+- **Types**: `BunAdapterOptions`, `BunRouteHandlerLike`, `BunServeLike`, `BunServeOptionsLike`, `BunServerLike`, `BunSocketAddressLike`, `ProcessLike`, `ProcessShutdownHandle`, `ProcessShutdownOptions`, `ProcessShutdownTarget`, `ShutdownSignal`
 
 ---
 
@@ -3768,7 +4092,7 @@ app.post(
 
 # @forge-fr/database
 
-> PostgreSQL adapter built on postgres-js with UnitOfWork (.afterCommit/.afterRollback), defineRepository, clean error mapping, hidden connection passwords, and SQL migrations.
+> Multi-engine database adapters for PostgreSQL, SQLite/Turso, Cloudflare D1, MySQL/PlanetScale, and Neon HTTP, with UnitOfWork, cross-engine error mapping, and SQL migrations.
 
 - **Version**: v1.0.0
 - **Layer**: Adapter Layer
@@ -3789,21 +4113,22 @@ npm install @forge-fr/database
 
 ## Plugin Metadata
 
-- **Factory**: `createPostgresPlugin / createDatabasePlugin`
+- **Factory**: `createPostgresPlugin / createSqlitePlugin / createD1Plugin / createMysqlPlugin / createNeonHttpPlugin`
 - **Tokens**: `DefaultDatabaseTokens`
 - **Health probe**: `database`
 - **Capabilities**: `di:register`, `health:register`
 
 ## Runtime & Error Semantics
 
-- **Runtime**: Built on postgres (postgres-js). Live PostgreSQL 16 integration tests run in CI when FORGE_TEST_DATABASE_URL is configured.
-- **Errors**: Normalizes SQLSTATE codes (23505, 23503, 23502, 23514, 40001) into typed DatabaseError subclasses with expose: false by default.
+- **Runtime**: Multi-engine adapters for PostgreSQL (postgres-js), SQLite/LibSQL/Turso, Cloudflare D1, MySQL/PlanetScale, and Neon Serverless HTTP. Import @forge-fr/database/edge on Workers/Deno to exclude Node TCP drivers.
+- **Errors**: Normalizes PostgreSQL SQLSTATE (23505, 23503, 23502, 23514, 40001), SQLite/D1 (SQLITE_CONSTRAINT_*, SQLITE_BUSY), and MySQL/PlanetScale (ER_DUP_ENTRY, 1452, 1213) into typed DatabaseError subclasses.
 
 ## Usage Example
 
 ```ts
 import { createKernel, secret } from '@forge-fr/core';
 import { createPostgresPlugin, DefaultDatabaseTokens } from '@forge-fr/database';
+// Edge Workers / Deno: import { createD1Adapter, createNeonHttpAdapter } from '@forge-fr/database/edge';
 
 const kernel = createKernel({
   plugins: [[createPostgresPlugin(), { url: secret(process.env.DATABASE_URL ?? '') }]],
@@ -3814,10 +4139,15 @@ const adapter = kernel.container.resolve(DefaultDatabaseTokens.adapter);
 
 ## Public Exports
 
-### PostgreSQL Adapter, Plugins & Migrations
+### Database Core, UnitOfWork & Migrations
 
-- **Values**: `createDatabasePlugin`, `createPostgresAdapter`, `createPostgresPlugin`, `postgresConfigSchema`, `DefaultDatabaseTokens`, `createDatabaseToken`, `runInTransaction`, `createMigrationCoordinator`
-- **Types**: `DatabaseAdapter`, `DatabaseConnectionState`, `DatabasePingResult`, `DatabasePluginOptions`, `DatabaseTokens`, `Migration`, `MigrationCoordinator`, `MigrationCoordinatorOptions`, `MigrationHooks`, `MigrationRecord`, `MigrationRunResult`, `MigrationStateStore`, `PostgresAdapterOptions`, `PostgresClientLike`, `PostgresDriverFactory`, `PostgresPluginOptions`, `PostgresSslMode`, `TransactionIsolationLevel`, `TransactionOptions`
+- **Values**: `createDatabasePlugin`, `DefaultDatabaseTokens`, `createDatabaseToken`, `runInTransaction`, `createUnitOfWork`, `defineRepository`, `createMigrationCoordinator`
+- **Types**: `CreateUnitOfWorkOptions`, `DatabaseAdapter`, `DatabaseConnectionState`, `DatabasePingResult`, `DatabasePluginOptions`, `DatabaseTokens`, `Migration`, `MigrationCoordinator`, `MigrationCoordinatorOptions`, `MigrationHooks`, `MigrationRecord`, `MigrationRunResult`, `MigrationStateStore`, `RepositoryFactory`, `TransactionContext`, `TransactionHook`, `TransactionIsolationLevel`, `TransactionOptions`, `UnitOfWork`, `UnitOfWorkRunOptions`
+
+### PostgreSQL, SQLite/Turso, Cloudflare D1, MySQL & Neon HTTP Drivers
+
+- **Values**: `createPostgresAdapter`, `createPostgresPlugin`, `postgresConfigSchema`, `createSqliteAdapter`, `createSqlitePlugin`, `sqliteConfigSchema`, `createD1Adapter`, `createD1Plugin`, `createMysqlAdapter`, `createMysqlPlugin`, `mysqlConfigSchema`, `createNeonHttpAdapter`, `createNeonHttpPlugin`, `neonConfigSchema`
+- **Types**: `PostgresAdapterOptions`, `PostgresClientLike`, `PostgresDriverFactory`, `PostgresPluginOptions`, `PostgresSslMode`, `SqliteAdapterOptions`, `SqliteClientLike`, `SqliteDriverFactory`, `SqlitePluginOptions`, `SqliteResultSet`, `SqliteRow`, `SqliteStatement`, `SqliteTransactionLike`, `D1AdapterOptions`, `D1BatchStatement`, `D1ClientHelper`, `D1DatabaseLike`, `D1ExecResultLike`, `D1MetaLike`, `D1PluginOptions`, `D1PreparedStatementLike`, `D1ResultLike`, `D1TransactionBatchClient`, `MysqlAdapterOptions`, `MysqlClientLike`, `MysqlConnectionLike`, `MysqlDriverFactory`, `MysqlPluginOptions`, `MysqlRow`, `NeonBatchStatement`, `NeonHttpAdapterOptions`, `NeonHttpClient`, `NeonHttpPluginOptions`, `NeonQueryResult`, `NeonRow`, `NeonTransactionBatchClient`
 
 ### Database Errors & URL Redaction
 
@@ -4004,7 +4334,7 @@ const valid = await hasher.verify('correct-horse-battery-staple', hash);
 
 # @forge-fr/authorization
 
-> Role-based (RBAC) and attribute-based (ABAC) access control, resource ownership checks, tenant isolation guards, and service-level authorizers.
+> Role-based (RBAC) and attribute-based (ABAC) access control, resource ownership checks (string | number IDs, custom error messages), tenant isolation guards, and service-level authorizers.
 
 - **Version**: v1.0.0
 - **Layer**: Adapter Layer
@@ -4052,8 +4382,10 @@ const rbac = createRbacRegistry({
 
 ### RBAC, ABAC Policies, Ownership & Tenant Isolation
 
+Actor.subject, Actor.tenantId, OwnedResource IDs, and TenantScopedResource.tenantId accept both string and integer number SQL keys; OwnershipOptions and TenantGuardOptions support custom error message overrides.
+
 - **Values**: `FORBIDDEN_KEYS`, `actorFromIdentity`, `createDecision`, `isForbiddenKey`, `isValidActor`, `createRbacRegistry`, `matchesPermission`, `checkTenantIsolation`, `assertTenantIsolation`, `assertTenantParamMatch`, `checkOwnership`, `assertOwnership`, `definePolicy`, `createPolicyEngine`, `createAuthorizer`
-- **Types**: `Actor`, `ActorAuthorizer`, `AuthorizationAuditEvent`, `AuthorizationAuditHook`, `AuthorizationDecision`, `AuthorizationEffect`, `Authorizer`, `AuthorizerOptions`, `EffectivePermissions`, `OwnedResource`, `OwnershipOptions`, `PolicyEngine`, `PolicyEngineOptions`, `PolicyEvaluationInput`, `PolicyRule`, `RbacRegistry`, `RoleDefinition`, `RoleDefinitionsMap`, `TenantScopedResource`
+- **Types**: `Actor`, `ActorAuthorizer`, `AuthorizationAuditEvent`, `AuthorizationAuditHook`, `AuthorizationDecision`, `AuthorizationEffect`, `Authorizer`, `AuthorizerOptions`, `EffectivePermissions`, `OwnedResource`, `OwnershipOptions`, `PolicyEngine`, `PolicyEngineOptions`, `PolicyEvaluationInput`, `PolicyRule`, `RbacRegistry`, `RoleDefinition`, `RoleDefinitionsMap`, `TenantGuardOptions`, `TenantScopedResource`
 
 ### HTTP Guards & Plugin
 
@@ -4175,7 +4507,7 @@ logger.info('Service initialized');
 
 # @forge-fr/cache
 
-> Fast LRU memory and non-blocking Redis cache adapters with stampede-safe getOrSet, tag invalidation, prefix clearing, and key validation.
+> LRU memory, Redis, Cloudflare KV, and Upstash Redis HTTP cache adapters with stampede-safe getOrSet, tag invalidation, prefix clearing, and key validation.
 
 - **Version**: v1.0.0
 - **Layer**: Infrastructure
@@ -4203,13 +4535,13 @@ npm install @forge-fr/cache
 
 ## Runtime & Error Semantics
 
-- **Runtime**: Zero third-party runtime dependencies; optional peer ioredis >=5 || >=6. Redis invalidation uses cursor SCAN (never KEYS).
-- **Errors**: Rejects CR/LF/NUL cache keys with CacheKeyError and prevents prototype pollution on deserialization.
+- **Runtime**: Zero third-party runtime dependencies; Edge-safe across Memory LRU, Redis (ioredis), Cloudflare Workers KV, and Upstash Redis HTTP REST (pure fetch).
+- **Errors**: Rejects CR/LF/NUL cache keys with CacheKeyError, enforces HTTPS on Upstash REST URLs, and prevents prototype pollution on deserialization.
 
 ## Usage Example
 
 ```ts
-import { createMemoryCacheAdapter } from '@forge-fr/cache';
+import { createMemoryCacheAdapter, createUpstashRedisCacheAdapter } from '@forge-fr/cache';
 
 const cache = createMemoryCacheAdapter({ maxEntries: 1_000 });
 const value = await cache.getOrSet('user:42', async () => ({ id: '42' }), { ttlMs: 30_000 });
@@ -4219,8 +4551,8 @@ const value = await cache.getOrSet('user:42', async () => ({ id: '42' }), { ttlM
 
 ### Cache Adapters, Safety & Plugin
 
-- **Values**: `CacheError`, `CacheKeyError`, `normalizeTtlMs`, `parseSafeJson`, `redactCacheUrl`, `sanitizeCacheValue`, `validateCacheKey`, `validatePrefixOrTag`, `createMemoryCacheAdapter`, `createRedisCacheAdapter`, `CacheTokens`, `createCachePlugin`
-- **Types**: `CacheAdapter`, `CacheDriver`, `CachePluginOptions`, `CacheSetOptions`, `CacheStats`, `MemoryCacheOptions`, `RedisCacheOptions`, `RedisClientLike`
+- **Values**: `CacheError`, `CacheKeyError`, `normalizeTtlMs`, `parseSafeJson`, `redactCacheUrl`, `sanitizeCacheValue`, `validateCacheKey`, `validatePrefixOrTag`, `createMemoryCacheAdapter`, `createRedisCacheAdapter`, `createCloudflareKvCacheAdapter`, `createUpstashRedisCacheAdapter`, `CacheTokens`, `createCachePlugin`
+- **Types**: `CacheAdapter`, `CacheDriver`, `CachePluginOptions`, `CacheSetOptions`, `CacheStats`, `CloudflareKvCacheOptions`, `CloudflareKvGetOptions`, `CloudflareKvListKey`, `CloudflareKvListOptions`, `CloudflareKvListResult`, `CloudflareKvNamespaceLike`, `CloudflareKvPutOptions`, `MemoryCacheOptions`, `RedisCacheOptions`, `RedisClientLike`, `UpstashRedisCacheOptions`
 
 ---
 
@@ -4285,7 +4617,7 @@ await queue.enqueue('email.welcome', { userId: 'u_1' });
 
 # @forge-fr/storage
 
-> File storage adapters for Memory, confined local folders, and S3-compatible buckets with MIME allowlists, binary file-type checks, and signed URLs.
+> Storage adapters for Memory, jailed local folders, S3-compatible buckets, and Cloudflare R2 bindings with MIME allowlists, magic-byte checks, and signed URLs.
 
 - **Version**: v1.0.0
 - **Layer**: Infrastructure
@@ -4313,17 +4645,18 @@ npm install @forge-fr/storage
 
 ## Runtime & Error Semantics
 
-- **Runtime**: Zero third-party runtime dependencies. S3 adapter signs AWS SigV4 requests via Web Crypto with HTTPS enforced by default.
-- **Errors**: Local storage enforces canonical symlink confinement (StoragePathError) and optional MIME allowlist + magic-byte checks (StorageValidationError).
+- **Runtime**: Zero third-party runtime dependencies. Includes S3 Web Crypto SigV4, Edge-native Cloudflare R2 binding adapter, and @forge-fr/storage/edge subpath (excludes node:fs local adapter).
+- **Errors**: Enforces key canonicalization, symlink confinement (StoragePathError), MIME allowlist + magic-byte checks (StorageValidationError), and HTTPS signed URL origins.
 
 ## Usage Example
 
 ```ts
-import { createMemoryStorageAdapter } from '@forge-fr/storage';
+import { createR2StorageAdapter } from '@forge-fr/storage/edge';
 
-const storage = createMemoryStorageAdapter();
-await storage.put('avatars/u42.txt', new TextEncoder().encode('hello'), {
-  contentType: 'text/plain',
+const storage = createR2StorageAdapter({
+  bucket: env.UPLOADS,
+  allowedMimeTypes: ['image/png', 'application/pdf'],
+  verifyMagicBytes: true,
 });
 ```
 
@@ -4331,8 +4664,8 @@ await storage.put('avatars/u42.txt', new TextEncoder().encode('hello'), {
 
 ### Storage Adapters, Validation & Plugin
 
-- **Values**: `StorageError`, `StorageObjectNotFoundError`, `StoragePathError`, `StorageValidationError`, `canonicalizeStorageKey`, `computeSha256Hex`, `createStorageObject`, `sanitizeUserMetadata`, `toArrayBufferCopy`, `toUint8Array`, `validateObjectUpload`, `verifyMagicBytesForMime`, `createMemoryStorageAdapter`, `createLocalStorageAdapter`, `createS3StorageAdapter`, `StorageTokens`, `createStoragePlugin`
-- **Types**: `LocalStorageOptions`, `MemoryStorageOptions`, `S3StorageOptions`, `StorageAdapter`, `StorageDriver`, `StorageListOptions`, `StorageListResult`, `StorageObject`, `StorageObjectMetadata`, `StoragePluginOptions`, `StoragePutOptions`, `StorageSignedUrlOptions`, `StorageUploadData`, `StorageValidationConfig`
+- **Values**: `StorageError`, `StorageObjectNotFoundError`, `StoragePathError`, `StorageValidationError`, `canonicalizeStorageKey`, `computeSha256Hex`, `createStorageObject`, `sanitizeUserMetadata`, `toArrayBufferCopy`, `toUint8Array`, `validateObjectUpload`, `verifyMagicBytesForMime`, `createMemoryStorageAdapter`, `createLocalStorageAdapter`, `createS3StorageAdapter`, `createR2StorageAdapter`, `StorageTokens`, `createStoragePlugin`
+- **Types**: `LocalStorageOptions`, `MemoryStorageOptions`, `R2BucketLike`, `R2HttpMetadataLike`, `R2ListOptionsLike`, `R2ObjectBodyLike`, `R2ObjectLike`, `R2ObjectsListLike`, `R2PutOptionsLike`, `R2StorageOptions`, `S3StorageOptions`, `StorageAdapter`, `StorageDriver`, `StorageListOptions`, `StorageListResult`, `StorageObject`, `StorageObjectMetadata`, `StoragePluginOptions`, `StoragePutOptions`, `StorageSignedUrlOptions`, `StorageUploadData`, `StorageValidationConfig`
 
 ---
 
@@ -4388,6 +4721,260 @@ registerOpenApiRoutes(app, {
 
 - **Values**: `OpenApiError`, `sanitizeJsonSchema`, `schemaToJsonSchema`, `OPENAPI_META_KEY`, `attachOpenApiMetadata`, `getAttachedOpenApiMetadata`, `openApiMeta`, `validatedOpenApiHandler`, `generateOpenApiDocument`, `DEFAULT_SWAGGER_UI_DIST`, `registerOpenApiRoutes`, `renderSwaggerUiHtml`, `OpenApiTokens`, `createOpenApiPlugin`
 - **Types**: `OpenApiComponents`, `OpenApiDiscriminator`, `OpenApiDocument`, `OpenApiGeneratorOptions`, `OpenApiHandlerMetadata`, `OpenApiInfo`, `OpenApiMediaType`, `OpenApiOperation`, `OpenApiParameter`, `OpenApiPathItem`, `OpenApiPathMethod`, `OpenApiPluginOptions`, `OpenApiRequestBody`, `OpenApiResponse`, `OpenApiRouteDoc`, `OpenApiSchemaObject`, `OpenApiSecurityScheme`, `OpenApiServer`, `OpenApiTag`, `RegisterOpenApiRoutesOptions`, `SchemaReflectOptions`, `SwaggerUiOptions`
+
+---
+
+# @forge-fr/client
+
+> Zero-dependency End-to-End Type-Safe RPC Client, createTypedApp() chained route builder, and schema-first defineContract()/mountContract() helpers for browsers, Node.js, Bun, and Edge.
+
+- **Version**: v1.0.0
+- **Layer**: Tooling / CLI
+- **Category**: tooling
+- **Tarball**: 14.2 kB (24 files)
+- **Internal deps**: none
+- **Runtime deps**: zero runtime dependencies
+- **Peer deps**: none
+- **HTML URL**: https://github.com/forge-fr/forgejs/api/client
+- **Markdown URL**: https://github.com/forge-fr/forgejs/api/client.md
+
+## Installation
+
+```bash
+# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
+npm install @forge-fr/client
+```
+
+## Runtime & Error Semantics
+
+- **Runtime**: Zero third-party runtime dependencies and zero node:* or Bun globals. Runs identically in browsers, Node.js >=22.18.0, Bun >=1.4.0, and WinterCG Edge.
+- **Errors**: Parses canonical ForgeJS { error: { code, message, details, requestId } } envelopes into ForgeClientError, throws ForgeClientTimeoutError on request timeouts, and blocks path traversal / NUL bytes with ForgeClientParamError.
+
+## Usage Example
+
+```ts
+import { createHttpApp } from '@forge-fr/http';
+import { validatedHandler } from '@forge-fr/validation';
+import { createTypedApp, createClient } from '@forge-fr/client';
+import { z } from 'zod';
+
+const api = createTypedApp(createHttpApp()).get(
+  '/api/users/:id',
+  validatedHandler(
+    {
+      params: z.object({ id: z.string() }),
+      response: z.object({ id: z.string(), name: z.string() }),
+    },
+    (_ctx, { params }) => ({ id: params.id, name: 'Ada Lovelace' }),
+  ),
+);
+
+const client = createClient<typeof api>('https://api.example.com', { fetch: api.fetch });
+const user = await client.api.users[':id'].$get({ params: { id: 'usr_1' } }).then((r) => r.unwrap());
+```
+
+## Public Exports
+
+### End-to-End RPC Client & Typed App Builder
+
+- **Values**: `createClient`, `createTypedApp`, `defineRoute`, `defineContract`, `mountContract`
+- **Types**: `RpcClient`, `TypedApp`, `TypedClientResponse`, `ForgeClientOptions`, `RetryOptions`, `HeadersProvider`, `FetchLike`, `RequestInterceptorContext`, `ResponseInterceptorContext`, `ErrorInterceptorContext`, `InferRequest`, `InferResponse`, `ExtractPathParams`, `RouteContract`, `ContractRouteDefinition`, `ContractHandlers`, `StandardSchemaLike`
+
+### Structured Errors & Safe URL Helpers
+
+- **Values**: `ForgeClientError`, `ForgeClientTimeoutError`, `ForgeClientParamError`, `isForgeErrorEnvelope`, `parseForgeErrorResponse`, `buildRequestUrl`, `interpolatePath`, `joinRoutePaths`, `normalizeBaseUrl`, `normalizeRoutePath`, `serializeQueryParams`
+- **Types**: `ForgeClientErrorInit`, `ForgeErrorEnvelope`, `ForgeErrorEnvelopeBody`, `QueryPrimitive`, `QueryRecord`, `QueryValue`
+
+---
+
+# @forge-fr/webhooks
+
+> Edge-safe inbound webhook verification (Standard Webhooks, Stripe, GitHub, HMAC), replay/idempotency guards, and SSRF-protected outbound webhook delivery with retry backoff.
+
+- **Version**: v1.0.0
+- **Layer**: Infrastructure
+- **Category**: infrastructure
+- **Tarball**: 12.4 kB (28 files)
+- **Internal deps**: @forge-fr/core, @forge-fr/http
+- **Runtime deps**: zero runtime dependencies
+- **Peer deps**: none
+- **HTML URL**: https://github.com/forge-fr/forgejs/api/webhooks
+- **Markdown URL**: https://github.com/forge-fr/forgejs/api/webhooks.md
+
+## Installation
+
+```bash
+# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
+npm install @forge-fr/webhooks
+```
+
+## Plugin Metadata
+
+- **Factory**: `createWebhooksPlugin`
+- **Tokens**: `WebhookTokens`
+- **Health probe**: `N/A`
+- **Capabilities**: `di:register`
+
+## Runtime & Error Semantics
+
+- **Runtime**: Zero third-party runtime dependencies and zero node:* or Bun globals. Uses Web Crypto (crypto.subtle) HMAC-SHA256 and Fetch across Node.js >=22.18.0, Bun >=1.4.0, and WinterCG Edge.
+- **Errors**: Throws WebhookVerificationError (400/401) on missing headers, invalid signatures, or expired timestamps, WebhookReplayError (409) when onDuplicate="error", and WebhookDeliveryError (403/502) on SSRF-blocked or failed outbound targets.
+
+## Usage Example
+
+```ts
+import { createHttpApp } from '@forge-fr/http';
+import { createWebhookHandler, createMemoryWebhookIdempotencyStore } from '@forge-fr/webhooks';
+
+const app = createHttpApp();
+const billingWebhook = createWebhookHandler({
+  verifier: { provider: 'standard', secret: process.env.WEBHOOK_SECRET! },
+  idempotencyStore: createMemoryWebhookIdempotencyStore(),
+}).on('invoice.paid', async (event) => {
+  console.log('Verified invoice event:', event.id, event.payload);
+});
+
+app.post('/webhooks/billing', billingWebhook.toRouteHandler());
+```
+
+## Public Exports
+
+### Inbound Verification & Signing
+
+- **Values**: `DEFAULT_WEBHOOK_TOLERANCE_SECONDS`, `computeHmacSha256`, `constantTimeEqualBytes`, `signWebhookPayload`, `signStandardWebhook`, `verifyStandardWebhook`, `verifyStripeWebhook`, `verifyGitHubWebhook`, `verifyGenericHmacWebhook`, `bytesToHex`, `hexToBytes`, `bytesToBase64`, `base64ToBytes`
+- **Types**: `WebhookProviderPreset`, `WebhookDigestEncoding`, `WebhookSigningSecretInput`, `VerifyStandardWebhookOptions`, `VerifyStripeWebhookOptions`, `VerifyGitHubWebhookOptions`, `VerifyGenericHmacOptions`, `VerifiedWebhookSignature`, `SignStandardWebhookOptions`, `SignedStandardWebhookHeaders`
+
+### HTTP Handler, Idempotency, Outbound Dispatcher & Plugin
+
+- **Values**: `DEFAULT_WEBHOOK_IDEMPOTENCY_TTL_MS`, `DEFAULT_WEBHOOK_MAX_BODY_BYTES`, `WEBHOOK_EVENT_KEY`, `createMemoryWebhookIdempotencyStore`, `createWebhookVerificationMiddleware`, `createWebhookHandler`, `safeParseWebhookJson`, `createWebhookDispatcher`, `createWebhooksPlugin`, `WebhookTokens`, `WebhookVerificationError`, `WebhookReplayError`, `WebhookDeliveryError`
+- **Types**: `WebhookErrorCode`, `WebhookIdempotencyStore`, `MemoryWebhookIdempotencyStore`, `MemoryWebhookIdempotencyStoreOptions`, `WebhookVerifierConfig`, `VerifiedWebhookEvent`, `WebhookVerifyMiddlewareOptions`, `WebhookEventListener`, `WebhookRouterBuilder`, `WebhookDispatchTarget`, `WebhookDispatchInput`, `WebhookDeliveryAttempt`, `WebhookDeliveryReceipt`, `WebhookDeadLetterRecord`, `WebhookDispatcherOptions`, `WebhookDispatcher`, `WebhooksPluginConfig`, `WebhooksPluginOptions`
+
+---
+
+# @forge-fr/mail
+
+> Edge-native transactional mailer with Resend, Postmark, SendGrid, Mailgun, Memory, Console, and Failover transports, CRLF header injection guards, and type-safe HTML/text templates.
+
+- **Version**: v1.0.0
+- **Layer**: Infrastructure
+- **Category**: infrastructure
+- **Tarball**: 11.8 kB (24 files)
+- **Internal deps**: @forge-fr/core
+- **Runtime deps**: zero runtime dependencies
+- **Peer deps**: none
+- **HTML URL**: https://github.com/forge-fr/forgejs/api/mail
+- **Markdown URL**: https://github.com/forge-fr/forgejs/api/mail.md
+
+## Installation
+
+```bash
+# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
+npm install @forge-fr/mail
+```
+
+## Plugin Metadata
+
+- **Factory**: `createMailPlugin`
+- **Tokens**: `MailTokens`
+- **Health probe**: `N/A`
+- **Capabilities**: `di:register`
+
+## Runtime & Error Semantics
+
+- **Runtime**: Zero third-party runtime dependencies and zero node:* or Bun globals. All production transports (Resend, Postmark, SendGrid, Mailgun) use standard Web Fetch and run identically on Node.js, Bun, and Cloudflare Workers.
+- **Errors**: Throws MailValidationError (400) on invalid addresses or CRLF/NUL header injection attempts, and MailTransportError (502) when upstream HTTP mail APIs reject delivery.
+
+## Usage Example
+
+```ts
+import { createMailer, createResendMailTransport, defineMailTemplate, renderTransactionalLayout } from '@forge-fr/mail';
+
+const mailer = createMailer({
+  transport: createResendMailTransport({ apiKey: process.env.RESEND_API_KEY! }),
+  defaultFrom: 'ForgeJS <noreply@forgejs.dev>',
+});
+
+const welcome = defineMailTemplate<{ name: string }>({
+  name: 'welcome',
+  subject: ({ name }) => `Welcome to ForgeJS, ${name}!`,
+  html: ({ name }, { escapeHtml }) =>
+    renderTransactionalLayout({ brandName: 'ForgeJS', heading: `Hi ${name}`, bodyHtml: `<p>Welcome, ${escapeHtml(name)}!</p>` }),
+});
+
+await mailer.sendTemplate({ to: 'dev@example.com', template: welcome, props: { name: 'Ada' } });
+```
+
+## Public Exports
+
+### Mailer, Templates & DI Plugin
+
+- **Values**: `createMailer`, `normalizeMailAddress`, `defineMailTemplate`, `renderTransactionalLayout`, `escapeHtml`, `sanitizeMailUrl`, `htmlToPlainText`, `createMailPlugin`, `MailTokens`, `MailValidationError`, `MailTransportError`
+- **Types**: `MailErrorCode`, `MailAddressObject`, `MailAddressInput`, `MailAttachment`, `MailMessage`, `NormalizedMailAttachment`, `NormalizedMailMessage`, `MailSendResult`, `MailTransport`, `RenderedMailContent`, `MailTemplate`, `DefineMailTemplateOptions`, `MailTemplateHelpers`, `TransactionalLayoutOptions`, `MailerOptions`, `SendTemplateMessageOptions`, `Mailer`, `MailPluginConfig`, `MailPluginOptions`
+
+### Edge-Native Provider Transports
+
+- **Values**: `createMemoryMailTransport`, `createConsoleMailTransport`, `createResendMailTransport`, `createPostmarkMailTransport`, `createSendGridMailTransport`, `createMailgunMailTransport`, `createFallbackMailTransport`, `formatMailAddress`
+- **Types**: `MemoryMailRecord`, `MemoryMailTransport`, `ConsoleMailTransportOptions`, `ResendMailTransportOptions`, `PostmarkMailTransportOptions`, `SendGridMailTransportOptions`, `MailgunMailTransportOptions`, `FallbackMailTransportOptions`
+
+---
+
+# @forge-fr/ai
+
+> Edge-native AI streaming protocol primitives: Text, SSE, AI Data Stream v1, and OpenAI-compatible responses, zero-dep Gemini/OpenAI/Anthropic SSE parsers, structured JSON, and tool loops.
+
+- **Version**: v1.0.0
+- **Layer**: Infrastructure
+- **Category**: infrastructure
+- **Tarball**: 12.1 kB (24 files)
+- **Internal deps**: @forge-fr/core, @forge-fr/http
+- **Runtime deps**: zero runtime dependencies
+- **Peer deps**: none
+- **HTML URL**: https://github.com/forge-fr/forgejs/api/ai
+- **Markdown URL**: https://github.com/forge-fr/forgejs/api/ai.md
+
+## Installation
+
+```bash
+# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
+npm install @forge-fr/ai
+```
+
+## Plugin Metadata
+
+- **Factory**: `createAiPlugin`
+- **Tokens**: `AiTokens`
+- **Health probe**: `N/A`
+- **Capabilities**: `di:register`
+
+## Runtime & Error Semantics
+
+- **Runtime**: Zero third-party runtime dependencies and zero node:* or Bun globals. Built entirely on Web ReadableStream, TextEncoder/TextDecoder, and Response for Node.js, Bun, and Cloudflare Workers.
+- **Errors**: Throws AiStreamError with structured codes (AI_STREAM_PARSE_ERROR, AI_STREAM_ABORTED, AI_STRUCTURED_OUTPUT_ERROR, AI_TOOL_EXECUTION_ERROR, AI_MAX_STEPS_EXCEEDED).
+
+## Usage Example
+
+```ts
+import { createHttpApp } from '@forge-fr/http';
+import { createAiSseStreamResponse, parseGeminiSseStream } from '@forge-fr/ai';
+
+const app = createHttpApp();
+app.post('/api/chat', async (ctx) => {
+  const upstream = await fetch(geminiStreamUrl, { method: 'POST', body: await ctx.text() });
+  return createAiSseStreamResponse(parseGeminiSseStream(upstream), { signal: ctx.signal });
+});
+```
+
+## Public Exports
+
+### HTTP Streaming Responses & Provider SSE Parsers
+
+- **Values**: `createAiTextStreamResponse`, `createAiSseStreamResponse`, `createAiDataStreamResponse`, `createOpenAiCompatibleSseResponse`, `parseSseStream`, `parseOpenAiSseStream`, `parseGeminiSseStream`, `parseAnthropicSseStream`
+- **Types**: `RawSseFrame`, `AiStreamResponseOptions`, `OpenAiCompatibleSseResponseOptions`, `AiStreamEvent`, `AiEventSource`, `AiTokenUsage`, `AiFinishReason`, `AiToolCall`, `AiToolResult`, `AiStreamSummary`, `AiStreamLifecycleHooks`
+
+### Structured Output, Tool Loops & DI Plugin
+
+- **Values**: `collectAiStream`, `extractJsonFromText`, `collectStructuredJson`, `runAiToolLoop`, `createAiPlugin`, `AiTokens`, `AiStreamError`
+- **Types**: `AiStreamErrorCode`, `StandardSchemaLike`, `StructuredOutputValidator`, `StructuredJsonResult`, `AiToolDefinition`, `AiToolLoopStepContext`, `RunAiToolLoopOptions`, `AiStreamDefaults`, `AiPluginOptions`
 
 ---
 

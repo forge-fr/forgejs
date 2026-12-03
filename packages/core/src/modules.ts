@@ -25,12 +25,13 @@ export interface ModuleLifecycleContext extends DependencyResolver {
   readonly moduleName: string;
 }
 
-export interface ModuleDefinition {
+export interface ModuleDefinition<TMeta = Record<string, unknown>> {
   readonly name: string;
-  readonly imports?: readonly ForgeModule[];
+  readonly imports?: readonly ForgeModule<any>[];
   readonly providers?: readonly AnyProviderDefinition[];
   readonly exports?: readonly InjectionToken<unknown>[];
-  readonly metadata?: Readonly<Record<string, unknown>>;
+  readonly controllers?: readonly unknown[];
+  readonly metadata?: Readonly<TMeta>;
   readonly onConfigure?: (ctx: ModuleConfigureContext) => void | Promise<void>;
   readonly onInit?: (ctx: ModuleLifecycleContext) => void | Promise<void>;
   readonly onStart?: (ctx: ModuleLifecycleContext) => void | Promise<void>;
@@ -40,12 +41,16 @@ export interface ModuleDefinition {
 
 const MODULE_BRAND: unique symbol = Symbol.for('@forge-fr/core.ForgeModule');
 
-export interface ForgeModule extends ModuleDefinition {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyForgeModule = ForgeModule<any>;
+
+export interface ForgeModule<TMeta = Record<string, unknown>> extends ModuleDefinition<TMeta> {
   readonly [MODULE_BRAND]: true;
-  readonly imports: readonly ForgeModule[];
+  readonly imports: readonly AnyForgeModule[];
   readonly providers: readonly AnyProviderDefinition[];
   readonly exports: readonly InjectionToken<unknown>[];
-  readonly metadata: Readonly<Record<string, unknown>>;
+  readonly controllers: readonly unknown[];
+  readonly metadata: Readonly<TMeta>;
 }
 
 export class ModuleConfigurationError extends ForgeError {
@@ -106,18 +111,21 @@ export interface ModuleRegistry {
   readonly isCompiled: boolean;
 }
 
-export function defineModule(definition: ModuleDefinition): ForgeModule {
+export function defineModule<TMeta = Record<string, unknown>>(
+  definition: ModuleDefinition<TMeta>,
+): ForgeModule<TMeta> {
   if (typeof definition.name !== 'string' || definition.name.trim().length === 0) {
     throw new ModuleConfigurationError('Module name must be a non-empty string');
   }
 
-  const normalized: ForgeModule = {
+  const normalized: ForgeModule<TMeta> = {
     [MODULE_BRAND]: true,
     name: definition.name.trim(),
     imports: Object.freeze([...(definition.imports ?? [])]),
     providers: Object.freeze([...(definition.providers ?? [])]),
     exports: Object.freeze([...(definition.exports ?? [])]),
-    metadata: Object.freeze({ ...(definition.metadata ?? {}) }),
+    controllers: Object.freeze([...(definition.controllers ?? [])]),
+    metadata: Object.freeze({ ...((definition.metadata ?? {}) as TMeta) }),
     ...(definition.onConfigure !== undefined ? { onConfigure: definition.onConfigure } : {}),
     ...(definition.onInit !== undefined ? { onInit: definition.onInit } : {}),
     ...(definition.onStart !== undefined ? { onStart: definition.onStart } : {}),

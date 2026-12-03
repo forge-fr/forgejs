@@ -13,6 +13,16 @@ import {
 
 const DEFAULT_SHUTDOWN_TIMEOUT_MS = 5_000;
 const MAX_BUN_IDLE_TIMEOUT_SECONDS = 255;
+const STATIC_INTERNAL_ERROR_BODY = JSON.stringify({
+  error: {
+    code: 'INTERNAL_ERROR',
+    message: 'Internal Server Error',
+  },
+});
+const STATIC_INTERNAL_ERROR_INIT = {
+  status: 500,
+  headers: { 'content-type': 'application/json; charset=utf-8' },
+} as const;
 
 export interface BunSocketAddressLike {
   readonly address: string;
@@ -65,12 +75,18 @@ export interface BunServerLike {
   stop(closeActiveConnections?: boolean): Promise<void> | void;
 }
 
+export type BunRouteHandlerLike = (
+  request: Request,
+  server: BunServerLike,
+) => Promise<Response> | Response;
+
 export interface BunServeOptionsLike {
   readonly hostname?: string;
   readonly port: number;
   readonly maxRequestBodySize?: number;
   readonly idleTimeout?: number;
   readonly development?: boolean;
+  readonly routes?: Record<string, Record<string, BunRouteHandlerLike>>;
   readonly websocket?: BunWebSocketHandlerLike;
   readonly fetch: (request: Request, server: BunServerLike) => Promise<Response> | Response;
   readonly error?: (error: Error) => Promise<Response> | Response;
@@ -82,6 +98,8 @@ export interface BunAdapterOptions {
   /** Optional custom serve implementation (primarily for unit testing). Defaults to globalThis.Bun.serve. */
   readonly serve?: BunServeLike;
   readonly development?: boolean;
+  /** Enable native `Bun.serve({ routes })` dispatch for static routes without outer hooks. Defaults to `true`. */
+  readonly staticRoutes?: boolean;
 }
 
 function resolveBunServe(customServe?: BunServeLike): BunServeLike {
@@ -142,6 +160,7 @@ export class BunAdapter implements HttpRuntimeAdapter {
 
   private readonly customServe?: BunServeLike;
   private readonly development: boolean;
+  private readonly staticRoutes: boolean;
 
   private server: BunServerLike | null = null;
   private activeAddress: ServerAddress | null = null;
@@ -156,6 +175,7 @@ export class BunAdapter implements HttpRuntimeAdapter {
       this.customServe = options.serve;
     }
     this.development = options.development ?? false;
+    this.staticRoutes = options.staticRoutes ?? true;
   }
 
   public get isListening(): boolean {
@@ -184,10 +204,72 @@ export class BunAdapter implements HttpRuntimeAdapter {
       (handler as { hasWebSocketRoutes?: boolean }).hasWebSocketRoutes !== false &&
       typeof handler.authorizeWebSocketUpgrade === 'function';
 
+    type BunStaticRouteEntry = {
+      readonly method: string;
+      readonly path: string;
+      readonly handler: (
+        request: Request,
+        meta?: {
+          runtime: 'bun';
+          requestIP?: (req: Request) => { readonly address?: string } | null;
+        },
+      ) => Promise<Response> | Response;
+    };
+    const routableHandler = handler as FetchHandler & {
+      _getBunStaticRoutes?: () => readonly BunStaticRouteEntry[] | null;
+    };
+    const rawStaticRoutes =
+      this.staticRoutes && typeof routableHandler._getBunStaticRoutes === 'function'
+        ? routableHandler._getBunStaticRoutes()
+        : null;
+
+    let bunRoutes: Record<string, Record<string, BunRouteHandlerLike>> | undefined;
+    if (rawStaticRoutes !== null && rawStaticRoutes.length > 0) {
+      bunRoutes = {};
+      for (let i = 0; i < rawStaticRoutes.length; i += 1) {
+        const entry = rawStaticRoutes[i]!;
+        let methodMap = bunRoutes[entry.path];
+        if (methodMap === undefined) {
+          methodMap = {};
+          bunRoutes[entry.path] = methodMap;
+        }
+        const entryHandler = entry.handler;
+        const entryMethod = entry.method;
+        methodMap[entryMethod] = (request: Request, srv: BunServerLike): Promise<Response> | Response => {
+          if (
+            enableWebSocket &&
+            entryMethod === 'GET' &&
+            typeof srv.upgrade === 'function' &&
+            request.headers.get('upgrade')?.toLowerCase() === 'websocket'
+          ) {
+            return this.handleBunWsUpgrade(handler, request, srv);
+          }
+          let meta = this.cachedMeta;
+          if (this.cachedSrv !== srv || meta === null) {
+            this.cachedSrv = srv;
+            meta =
+              typeof srv.requestIP === 'function'
+                ? {
+                    runtime: 'bun',
+                    requestIP: (req: Request) => srv.requestIP!(req),
+                  }
+                : { runtime: 'bun' };
+            this.cachedMeta = meta;
+          }
+          const resOrPromise = entryHandler(request, meta);
+          if (!(resOrPromise instanceof Promise)) {
+            return resOrPromise;
+          }
+          return this.trackAsyncBunResponse(resOrPromise);
+        };
+      }
+    }
+
     const serveOptions: BunServeOptionsLike = {
       hostname: bindHost,
       port: options.port,
       development: this.development,
+      ...(bunRoutes !== undefined ? { routes: bunRoutes } : {}),
       ...(options.maxBodyBytes !== undefined
         ? { maxRequestBodySize: options.maxBodyBytes }
         : {}),
@@ -259,54 +341,11 @@ export class BunAdapter implements HttpRuntimeAdapter {
       fetch: enableWebSocket
         ? (request: Request, srv: BunServerLike): Promise<Response> | Response => {
               if (
+                request.method === 'GET' &&
                 typeof srv.upgrade === 'function' &&
                 request.headers.get('upgrade')?.toLowerCase() === 'websocket'
               ) {
-                this.inFlightCount += 1;
-                return (async (): Promise<Response> => {
-                  const ip =
-                    typeof srv.requestIP === 'function'
-                      ? srv.requestIP(request)?.address
-                      : undefined;
-                  const decision = await handler.authorizeWebSocketUpgrade!(request, {
-                    runtime: 'bun',
-                    ...(ip !== undefined ? { remoteAddress: ip } : {}),
-                  });
-                  if (!decision.accepted) {
-                    return decision.response;
-                  }
-                  const upgraded = srv.upgrade!(request, {
-                    data: {
-                      route: decision.route,
-                      upgradeContext: decision.upgradeContext,
-                      readyState: 'open',
-                    } satisfies BunServerWebSocketData,
-                    ...(decision.upgradeContext.protocol
-                      ? { headers: { 'sec-websocket-protocol': decision.upgradeContext.protocol } }
-                      : {}),
-                  });
-                  if (upgraded) {
-                    return undefined as unknown as Response;
-                  }
-                  return new Response('WebSocket upgrade failed', { status: 400 });
-                })()
-                  .catch(() => {
-                    return new Response(
-                      JSON.stringify({
-                        error: {
-                          code: 'INTERNAL_ERROR',
-                          message: 'Internal Server Error',
-                        },
-                      }),
-                      {
-                        status: 500,
-                        headers: { 'content-type': 'application/json; charset=utf-8' },
-                      },
-                    );
-                  })
-                  .finally(() => {
-                    this.decrementInFlight();
-                  });
+                return this.handleBunWsUpgrade(handler, request, srv);
               }
 
               return this.dispatchBunHttp(handler, request, srv);
@@ -334,19 +373,7 @@ export class BunAdapter implements HttpRuntimeAdapter {
             : (request: Request, srv: BunServerLike): Promise<Response> | Response => {
                 return this.dispatchBunHttp(handler, request, srv);
               },
-      error: () =>
-        new Response(
-          JSON.stringify({
-            error: {
-              code: 'INTERNAL_ERROR',
-              message: 'Internal Server Error',
-            },
-          }),
-          {
-            status: 500,
-            headers: { 'content-type': 'application/json; charset=utf-8' },
-          },
-        ),
+      error: () => new Response(STATIC_INTERNAL_ERROR_BODY, STATIC_INTERNAL_ERROR_INIT),
     };
 
     const server = serveFn(serveOptions);
@@ -393,6 +420,43 @@ export class BunAdapter implements HttpRuntimeAdapter {
     readonly requestIP?: (req: Request) => { readonly address?: string } | null;
   } | null = null;
 
+  private handleBunWsUpgrade(
+    handler: FetchHandler,
+    request: Request,
+    srv: BunServerLike,
+  ): Promise<Response> {
+    this.inFlightCount += 1;
+    return (async (): Promise<Response> => {
+      const ip =
+        typeof srv.requestIP === 'function' ? srv.requestIP(request)?.address : undefined;
+      const decision = await handler.authorizeWebSocketUpgrade!(request, {
+        runtime: 'bun',
+        ...(ip !== undefined ? { remoteAddress: ip } : {}),
+      });
+      if (!decision.accepted) {
+        return decision.response;
+      }
+      const upgraded = srv.upgrade!(request, {
+        data: {
+          route: decision.route,
+          upgradeContext: decision.upgradeContext,
+          readyState: 'open',
+        } satisfies BunServerWebSocketData,
+        ...(decision.upgradeContext.protocol
+          ? { headers: { 'sec-websocket-protocol': decision.upgradeContext.protocol } }
+          : {}),
+      });
+      if (upgraded) {
+        return undefined as unknown as Response;
+      }
+      return new Response('WebSocket upgrade failed', { status: 400 });
+    })()
+      .catch(() => new Response(STATIC_INTERNAL_ERROR_BODY, STATIC_INTERNAL_ERROR_INIT))
+      .finally(() => {
+        this.decrementInFlight();
+      });
+  }
+
   private trackAsyncBunResponse(resPromise: Promise<Response>): Promise<Response> {
     this.inFlightCount += 1;
     return resPromise.then(
@@ -402,18 +466,7 @@ export class BunAdapter implements HttpRuntimeAdapter {
       },
       () => {
         this.decrementInFlight();
-        return new Response(
-          JSON.stringify({
-            error: {
-              code: 'INTERNAL_ERROR',
-              message: 'Internal Server Error',
-            },
-          }),
-          {
-            status: 500,
-            headers: { 'content-type': 'application/json; charset=utf-8' },
-          },
-        );
+        return new Response(STATIC_INTERNAL_ERROR_BODY, STATIC_INTERNAL_ERROR_INIT);
       },
     );
   }
@@ -463,18 +516,7 @@ export class BunAdapter implements HttpRuntimeAdapter {
 
       return this.trackAsyncBunResponse(resOrPromise);
     } catch {
-      return new Response(
-        JSON.stringify({
-          error: {
-            code: 'INTERNAL_ERROR',
-            message: 'Internal Server Error',
-          },
-        }),
-        {
-          status: 500,
-          headers: { 'content-type': 'application/json; charset=utf-8' },
-        },
-      );
+      return new Response(STATIC_INTERNAL_ERROR_BODY, STATIC_INTERNAL_ERROR_INIT);
     }
   }
 

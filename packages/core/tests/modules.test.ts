@@ -210,4 +210,45 @@ describe('@forge-fr/core — Encapsulated Module Registry', () => {
     reg2.register(DupA);
     expect(() => reg2.register(DupB)).toThrow(ConflictError);
   });
+
+  it('preserves controllers array and generic typed metadata on frozen ForgeModule', () => {
+    class UsersController {
+      public route = '/api/users';
+    }
+    class AuthController {
+      public route = '/api/auth';
+    }
+
+    interface CustomModuleMeta {
+      readonly tags: readonly string[];
+      readonly apiPrefix: string;
+      readonly isPublic: boolean;
+    }
+
+    const UserModule = defineModule<CustomModuleMeta>({
+      name: 'UserModule',
+      controllers: [UsersController, AuthController],
+      metadata: {
+        tags: ['users', 'auth'],
+        apiPrefix: '/api/v1',
+        isPublic: true,
+      },
+    });
+
+    expect(UserModule.controllers).toHaveLength(2);
+    expect(UserModule.controllers[0]).toBe(UsersController);
+    expect(UserModule.controllers[1]).toBe(AuthController);
+    expect(Object.isFrozen(UserModule.controllers)).toBe(true);
+
+    expect(UserModule.metadata.apiPrefix).toBe('/api/v1');
+    expect(UserModule.metadata.tags).toEqual(['users', 'auth']);
+    expect(UserModule.metadata.isPublic).toBe(true);
+    expect(Object.isFrozen(UserModule.metadata)).toBe(true);
+
+    // Default controllers and metadata when omitted
+    const BareModule = defineModule({ name: 'BareModule' });
+    expect(BareModule.controllers).toEqual([]);
+    expect(Object.isFrozen(BareModule.controllers)).toBe(true);
+    expect(BareModule.metadata).toEqual({});
+  });
 });

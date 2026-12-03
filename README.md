@@ -103,30 +103,37 @@ await client.close();
 | **Runtime Adapters** | [`@forge-fr/node`](./docs/api/node.md) · [`@forge-fr/bun`](./docs/api/bun.md) · [`@forge-fr/edge`](./docs/api/edge.md) |
 | **Validation & Data** | [`@forge-fr/validation`](./docs/api/validation.md) · [`@forge-fr/database`](./docs/api/database.md) · [`@forge-fr/drizzle`](./docs/api/drizzle.md) · [`@forge-fr/prisma`](./docs/api/prisma.md) · [`@forge-fr/openapi`](./docs/api/openapi.md) |
 | **Auth & Security** | [`@forge-fr/auth`](./docs/api/auth.md) · [`@forge-fr/authorization`](./docs/api/authorization.md) · [`@forge-fr/security`](./docs/api/security.md) |
-| **Observability & Infra** | [`@forge-fr/logger`](./docs/api/logger.md) · [`@forge-fr/cache`](./docs/api/cache.md) · [`@forge-fr/queue`](./docs/api/queue.md) · [`@forge-fr/storage`](./docs/api/storage.md) |
-| **Tooling & CLI** | [`@forge-fr/testing`](./docs/api/testing.md) · [`@forge-fr/cli`](./docs/api/cli.md) |
+| **Observability & Infra** | [`@forge-fr/logger`](./docs/api/logger.md) · [`@forge-fr/cache`](./docs/api/cache.md) · [`@forge-fr/queue`](./docs/api/queue.md) · [`@forge-fr/storage`](./docs/api/storage.md) · [`@forge-fr/webhooks`](./docs/api/webhooks.md) · [`@forge-fr/mail`](./docs/api/mail.md) · [`@forge-fr/ai`](./docs/api/ai.md) |
+| **Tooling & CLI** | [`@forge-fr/testing`](./docs/api/testing.md) · [`@forge-fr/client`](./docs/api/client.md) · [`@forge-fr/cli`](./docs/api/cli.md) |
 
 ---
 
 ## Runtime Support
 
-- **Node.js `>=22.18.0`**: Runs directly on Node's built-in HTTP and WebSocket servers via `@forge-fr/node`.
+- **Node.js `>=22.18.0`**: Runs directly on Node's built-in HTTP and WebSocket servers via `@forge-fr/node`, or mounts seamlessly onto `http.Server`, Express, Connect, and Vite (`vite.middlewares`) using `toNodeHandler()` and `createNodeMiddleware()`, with zero-dep `IncomingMessage` multipart upload streaming (`parseNodeMultipart()` / `readNodeMultipartStream()`).
 - **Bun `>=1.4.0`**: Runs natively on `Bun.serve()` for HTTP and WebSockets via `@forge-fr/bun`.
 - **Cloudflare Workers & Edge**: Runs on standard Web Fetch APIs (`Request` / `Response` / `WebSocketPair`) via `@forge-fr/edge`.
+- **Ergonomic Core & Auth**: Supports `kernel.prepare()` / `kernel.resolve()`, co-located `controllers` & `metadata` on `defineModule()`, `interface`-compatible `EventMap`, array `ValidationError` details, `string | number` IDs with custom error messages in `@forge-fr/authorization`, and `./package.json` exports across all 21 packages.
 
 ---
 
 ## Performance Highlights (Reproducible Benchmarks)
 
-Measured with [`benchmarks/run-all.mjs`](./benchmarks/run-all.mjs) on identical 24-route tables against **Hono `4.13.22`** and **Fastify `5.12.8`** (full methodology & raw numbers in [`benchmarks/RESULTS.md`](./benchmarks/RESULTS.md)):
+Measured head-to-head with [`benchmarks/run-all.mjs`](./benchmarks/run-all.mjs) on identical 24-route tables against **Elysia `1.4.32`**, **Hono `4.13.22`**, **Fastify `5.12.8`**, **NestJS Fastify `12.6.3`**, and **Express `4.21.2`** (full methodology & raw numbers in [`benchmarks/RESULTS.md`](./benchmarks/RESULTS.md)):
 
-| Benchmark Scenario | Node.js · ForgeJS | Node.js · Hono | Node.js · Fastify | Bun · ForgeJS | Bun · Hono | Bun · Fastify |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **In-Process Static JSON** | **`317,446 ops/s` (#1)** | `131,194 ops/s` | `15,197 ops/s` | **`721,724 ops/s` (#1)** | `525,907 ops/s` | `44,613 ops/s` |
-| **In-Process 5-Middleware Chain** | **`254,577 ops/s` (#1)** | `97,585 ops/s` | `22,392 ops/s` | **`446,581 ops/s` (#1)** | `205,246 ops/s` | `47,400 ops/s` |
-| **In-Process Zod Validated POST** | **`53,646 ops/s` (#1)** | `43,419 ops/s` | `11,868 ops/s` | **`244,320 ops/s` (#1)** | `214,530 ops/s` | `30,506 ops/s` |
-| **Live HTTP `GET /mw/ping`** | **`3,977.83 req/s` (#1)** | `3,755.81 req/s` | `3,898.31 req/s` | **`8,216.07 req/s` (#1)** | `7,005.50 req/s` | `6,796.26 req/s` |
-| **Cold Startup Median** | **`61.01 ms` (#1)** | `61.44 ms` | `163.92 ms` | **`11.08 ms`** | `10.79 ms` | `112.25 ms` |
+| Benchmark Scenario | Node · ForgeJS | Node · Elysia | Node · Hono | Node · Fastify | Node · NestJS | Node · Express | Bun · ForgeJS | Bun · Elysia | Bun · Hono | Bun · Fastify | Bun · NestJS | Bun · Express |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **In-Process Static JSON (`fetch`/`handle`/`inject`)** | **`306,148 ops/s` (#1)** | `140,463` | `130,076` | `25,455` | `18,413` | `6,852` | `759,025 ops/s` | **`900,146`** | `475,506` | `34,544` | `27,131` | `23,635` |
+| **In-Process 5-Middleware Chain (`/mw/ping`)** | **`247,782 ops/s` (#1)** | `119,704` | `97,269` | `24,425` | `14,187` | `8,042` | `417,336 ops/s` | **`623,294`** | `195,052` | `37,219` | `23,866` | `24,576` |
+| **In-Process Zod Validated POST (`/items`)** | **`49,161 ops/s` (#1)** | `43,313` | `42,701` | `13,569` | `10,675` | `4,212` | `80,480 ops/s` | `179,456` | **`204,867`** | `20,783` | `14,759` | `12,457` |
+| **Live HTTP `GET /json` (`c=24` keep-alive)** | `3,837.23 req/s` | **`4,026.93`** | `3,925.11` | `3,870.83` | `3,412.18` | `2,166.74` | `5,947.27 req/s` | **`6,987.42`** | `6,291.22` | `5,022.95` | `4,501.26` | `4,277.16` |
+| **Live HTTP `GET /users/:id/posts?limit=15`** | `3,805.28 req/s` | `3,998.15` | `3,787.69` | **`4,135.02`** | `3,580.91` | `2,271.36` | **`6,534.87 req/s` (#1)** | `6,254.69` | `6,222.75` | `4,689.70` | `4,132.81` | `3,600.79` |
+| **Live HTTP `GET /mw/ping` (5-Middleware)** | **`4,625.94 req/s` (#1)** | `4,488.38` | `4,244.77` | `4,577.14` | `3,552.14` | `2,246.65` | `6,228.92 req/s` | **`7,098.36`** | `5,992.08` | `4,538.23` | `3,954.61` | `2,610.99` |
+| **Live HTTP `POST /items` (Zod Validation)** | `3,614.32 req/s` | `2,238.24` | `3,587.74` | **`3,671.84`** | `3,216.83` | `1,963.57` | `5,550.66 req/s` | `5,434.48` | **`5,674.06`** | `3,925.69` | `3,434.11` | `2,838.13` |
+| **Isolated Cold Start Median (`5` subprocesses)** | `191.45 ms` | `374.43 ms` | **`180.85 ms`** | `378.14 ms` | `900.78 ms` | `261.41 ms` | `72.70 ms` | `132.49 ms` | **`60.79 ms`** | `257.85 ms` | `515.83 ms` | `155.36 ms` |
+
+- **Node.js `v22.23.5`:** `#1` across all 3 in-process microbenchmarks (`2.18x` Elysia, `2.35x` Hono, `12.0x` Fastify, `16.6x` NestJS, `44.7x` Express on static JSON), `#1` live HTTP 5-Middleware (`4,625.94 req/s`), and `191.45 ms` isolated cold start.
+- **Bun `1.4.4`:** `#1` live HTTP Param+Query (`6,534.87 req/s`), `759,025 ops/s` in-process Static JSON (`1.60x` Hono, `22.0x` Fastify), `72.70 ms` isolated cold start (`1.82x` faster than Elysia, `3.55x` faster than Fastify, `7.10x` faster than NestJS), lowest Bun loaded RSS (`194.64 MB`), and faster than Fastify, NestJS, and Express across all 4 live HTTP scenarios (plus ahead of Elysia on live Zod POST with lowest `11.23 ms` p99).
 
 Reproduce locally:
 

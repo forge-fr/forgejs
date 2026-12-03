@@ -5,7 +5,7 @@
 - **Section**: Core Concepts
 - **Packages**: @forge-fr/core
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/concepts/lifecycle
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/concepts/lifecycle.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/architecture.md
@@ -22,9 +22,9 @@
 | shutdown | ready → shutting_down → shutdown | Finishes active requests and stops plugins in reverse order |
 | dispose | shutdown → disposing → disposed | Runs cleanup callbacks (last-in, first-out) and frees resources |
 
-## Watching lifecycle events & automatic boot rollback
+## Preparing DI ahead of start & automatic boot rollback
 
-Listen to kernel.events.on("lifecycle:stage") or register hooks with kernel.hooks.add(). If a plugin fails while starting, ApplicationKernel automatically cleans up everything that already started in reverse order before throwing the error.
+Call await kernel.prepare() when you want to validate configuration and wire all DI providers without opening database pools or network listeners yet. You can resolve tokens directly with kernel.resolve(Token), kernel.resolveOptional(Token), and kernel.has(Token). If a plugin fails during start, ApplicationKernel cleans up everything in reverse order before throwing.
 
 **File: `src/kernel.ts`**
 
@@ -41,6 +41,7 @@ kernel.hooks.add('ready', async () => {
   console.info('All modules and plugins are ready');
 });
 
+await kernel.prepare(); // Configures and wires DI before async I/O starts
 await kernel.start();
 await kernel.shutdown();
 ```

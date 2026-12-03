@@ -120,4 +120,27 @@ describe('@forge-fr/core — ForgeError hierarchy & security sanitization', () =
     const fromNull = normalizeError(null);
     expect(fromNull).toBeInstanceOf(InternalError);
   });
+
+  it('accepts array of issues or strings as ValidationError details and serializes them safely', () => {
+    const zodLikeIssues = [
+      { code: 'invalid_type', path: ['email'], message: 'Expected string, received number' },
+      { code: 'too_small', path: ['password'], message: 'String must contain at least 8 character(s)' },
+    ];
+
+    const validationErr = new ValidationError('Invalid request body', zodLikeIssues);
+    expect(validationErr.details).toEqual(zodLikeIssues);
+    expect(Array.isArray(validationErr.details)).toBe(true);
+
+    const publicJson = validationErr.toPublicJSON({ production: true });
+    expect(publicJson.error.details).toEqual(zodLikeIssues);
+    expect(publicJson.error.message).toBe('Invalid request body');
+    expect(publicJson.error.code).toBe('VALIDATION_ERROR');
+
+    const stringListErr = new ValidationError('Missing fields', ['name is required', 'age must be positive']);
+    expect(stringListErr.details).toHaveLength(2);
+    expect(stringListErr.toPublicJSON({ production: true }).error.details).toEqual([
+      'name is required',
+      'age must be positive',
+    ]);
+  });
 });

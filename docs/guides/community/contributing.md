@@ -14,7 +14,7 @@
 
 - Strict TypeScript (strict, exactOptionalPropertyTypes, noUncheckedIndexedAccess) and pure ESM across every package.
 - No node:* or Bun globals inside core, router, http, validation, openapi, authorization, security, or edge.
-- All 20 packages stay on matching versions with zero circular package dependencies.
+- All 25 packages stay on matching versions with zero circular package dependencies.
 
 ## Run the full verification suite
 

@@ -69,3 +69,8 @@ assert.deepEqual(await sukses.json(), {
 
 await client.close();
 ```
+
+## 3. Integrasi Express / Vite & Upload Multipart Node (`@forge-fr/node`, `@forge-fr/http`)
+
+Untuk aplikasi full-stack yang sudah berjalan di atas `http.Server`, Express, atau `vite.middlewares`, gunakan `toNodeHandler()` maupun `createNodeMiddleware()` (otomatis meneruskan `404` ke `next()`), serta `parseNodeMultipart()` / `readNodeMultipartStream()` untuk membaca stream multipart Node.js lengkap dengan batas ukuran dan verifikasi magic bytes tanpa perlu `multer`.
+

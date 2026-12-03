@@ -1,6 +1,6 @@
 # @forge-fr/cache
 
-> Fast LRU memory and non-blocking Redis cache adapters with stampede-safe getOrSet, tag invalidation, prefix clearing, and key validation.
+> LRU memory, Redis, Cloudflare KV, and Upstash Redis HTTP cache adapters with stampede-safe getOrSet, tag invalidation, prefix clearing, and key validation.
 
 - **Version**: v1.0.0
 - **Layer**: Infrastructure
@@ -28,13 +28,13 @@ npm install @forge-fr/cache
 
 ## Runtime & Error Semantics
 
-- **Runtime**: Zero third-party runtime dependencies; optional peer ioredis >=5 || >=6. Redis invalidation uses cursor SCAN (never KEYS).
-- **Errors**: Rejects CR/LF/NUL cache keys with CacheKeyError and prevents prototype pollution on deserialization.
+- **Runtime**: Zero third-party runtime dependencies; Edge-safe across Memory LRU, Redis (ioredis), Cloudflare Workers KV, and Upstash Redis HTTP REST (pure fetch).
+- **Errors**: Rejects CR/LF/NUL cache keys with CacheKeyError, enforces HTTPS on Upstash REST URLs, and prevents prototype pollution on deserialization.
 
 ## Usage Example
 
 ```ts
-import { createMemoryCacheAdapter } from '@forge-fr/cache';
+import { createMemoryCacheAdapter, createUpstashRedisCacheAdapter } from '@forge-fr/cache';
 
 const cache = createMemoryCacheAdapter({ maxEntries: 1_000 });
 const value = await cache.getOrSet('user:42', async () => ({ id: '42' }), { ttlMs: 30_000 });
@@ -44,5 +44,5 @@ const value = await cache.getOrSet('user:42', async () => ({ id: '42' }), { ttlM
 
 ### Cache Adapters, Safety & Plugin
 
-- **Values**: `CacheError`, `CacheKeyError`, `normalizeTtlMs`, `parseSafeJson`, `redactCacheUrl`, `sanitizeCacheValue`, `validateCacheKey`, `validatePrefixOrTag`, `createMemoryCacheAdapter`, `createRedisCacheAdapter`, `CacheTokens`, `createCachePlugin`
-- **Types**: `CacheAdapter`, `CacheDriver`, `CachePluginOptions`, `CacheSetOptions`, `CacheStats`, `MemoryCacheOptions`, `RedisCacheOptions`, `RedisClientLike`
+- **Values**: `CacheError`, `CacheKeyError`, `normalizeTtlMs`, `parseSafeJson`, `redactCacheUrl`, `sanitizeCacheValue`, `validateCacheKey`, `validatePrefixOrTag`, `createMemoryCacheAdapter`, `createRedisCacheAdapter`, `createCloudflareKvCacheAdapter`, `createUpstashRedisCacheAdapter`, `CacheTokens`, `createCachePlugin`
+- **Types**: `CacheAdapter`, `CacheDriver`, `CachePluginOptions`, `CacheSetOptions`, `CacheStats`, `CloudflareKvCacheOptions`, `CloudflareKvGetOptions`, `CloudflareKvListKey`, `CloudflareKvListOptions`, `CloudflareKvListResult`, `CloudflareKvNamespaceLike`, `CloudflareKvPutOptions`, `MemoryCacheOptions`, `RedisCacheOptions`, `RedisClientLike`, `UpstashRedisCacheOptions`

@@ -5,12 +5,14 @@
 - **Section**: Advanced Features
 - **Packages**: @forge-fr/core
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/advanced/events-and-hooks
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/advanced/events-and-hooks.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/architecture.md
 
 ## Choose how listener errors behave
+
+EventMap accepts any object or TypeScript interface directly without requiring an index signature.
 
 | Error Strategy | What Happens If a Listener Throws |
 | --- | --- |
@@ -23,7 +25,9 @@
 ```ts
 import { createEventDispatcher, createHookRegistry } from '@forge-fr/core';
 
-type AppEvents = { 'user.created': { id: string; email: string } };
+interface AppEvents {
+  'user.created': { id: string; email: string };
+}
 const events = createEventDispatcher<AppEvents>({ errorStrategy: 'collect' });
 
 events.on('user.created', ({ id }) => {

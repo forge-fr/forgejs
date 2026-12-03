@@ -30,20 +30,119 @@ import {
   type CreateWebSocketUpgradeContextInit,
 } from './websocket.js';
 
+import {
+  createBroadcastChannelRealtimePubSubAdapter,
+  createDurableObjectRealtimePubSubAdapter,
+  createDurableObjectRoomHandler,
+  createNatsRealtimePubSubAdapter,
+  createPostgresRealtimePubSubAdapter,
+  createRedisStreamsRealtimePubSubAdapter,
+  encodeNatsSubjectToken,
+  parseRealtimePubSubEnvelope,
+  type BroadcastChannelLike,
+  type BroadcastChannelRealtimePubSubOptions,
+  type DurableObjectIdLike,
+  type DurableObjectNamespaceLike,
+  type DurableObjectRealtimePubSubOptions,
+  type DurableObjectRoomHandler,
+  type DurableObjectRoomHandlerOptions,
+  type DurableObjectRoomMemberAttachment,
+  type DurableObjectStateLike,
+  type DurableObjectStubLike,
+  type DurableObjectWebSocketLike,
+  type NatsClientLike,
+  type NatsMessageLike,
+  type NatsRealtimePubSubOptions,
+  type NatsSubscribeOptionsLike,
+  type NatsSubscriptionLike,
+  type PostgresListenHandleLike,
+  type PostgresRealtimeClientLike,
+  type PostgresRealtimePubSubOptions,
+  type RedisStreamEntryTuple,
+  type RedisStreamReadTuple,
+  type RedisStreamsClientLike,
+  type RedisStreamsRealtimePubSubAdapter,
+  type RedisStreamsRealtimePubSubOptions,
+} from './realtime-adapters.js';
+import type {
+  RealtimePresenceEntry,
+  RealtimePubSubAdapter,
+  RealtimePubSubEnvelope,
+  RealtimePubSubListener,
+} from './realtime-types.js';
+import {
+  createKvRealtimePresenceStore,
+  createMemoryRealtimePresenceStore,
+  createRedisRealtimePresenceStore,
+  type KvPresenceListResultLike,
+  type KvPresenceNamespaceLike,
+  type KvRealtimePresenceStoreOptions,
+  type MemoryRealtimePresenceStoreOptions,
+  type RealtimePresenceStore,
+  type RedisPresenceClientLike,
+  type RedisRealtimePresenceStoreOptions,
+} from './realtime-presence.js';
+
 export {
   DEFAULT_WS_MAX_PAYLOAD_BYTES,
   WebSocketRouteRegistry,
+  createBroadcastChannelRealtimePubSubAdapter,
+  createDurableObjectRealtimePubSubAdapter,
+  createDurableObjectRoomHandler,
+  createKvRealtimePresenceStore,
+  createMemoryRealtimePresenceStore,
+  createNatsRealtimePubSubAdapter,
+  createPostgresRealtimePubSubAdapter,
+  createRedisRealtimePresenceStore,
+  createRedisStreamsRealtimePubSubAdapter,
   createSseEventBuffer,
   createSseResponse,
   createWebSocketConnection,
   createWebSocketUpgradeContext,
+  encodeNatsSubjectToken,
   extractLastEventId,
   formatSseEvent,
+  parseRealtimePubSubEnvelope,
+  type BroadcastChannelLike,
+  type BroadcastChannelRealtimePubSubOptions,
   type BufferedSseEvent,
   type CreateSseResponseOptions,
   type CreateWebSocketConnectionTransport,
   type CreateWebSocketUpgradeContextInit,
+  type DurableObjectIdLike,
+  type DurableObjectNamespaceLike,
+  type DurableObjectRealtimePubSubOptions,
+  type DurableObjectRoomHandler,
+  type DurableObjectRoomHandlerOptions,
+  type DurableObjectRoomMemberAttachment,
+  type DurableObjectStateLike,
+  type DurableObjectStubLike,
+  type DurableObjectWebSocketLike,
   type ExtractLastEventIdSource,
+  type KvPresenceListResultLike,
+  type KvPresenceNamespaceLike,
+  type KvRealtimePresenceStoreOptions,
+  type MemoryRealtimePresenceStoreOptions,
+  type NatsClientLike,
+  type NatsMessageLike,
+  type NatsRealtimePubSubOptions,
+  type NatsSubscribeOptionsLike,
+  type NatsSubscriptionLike,
+  type PostgresListenHandleLike,
+  type PostgresRealtimeClientLike,
+  type PostgresRealtimePubSubOptions,
+  type RealtimePresenceEntry,
+  type RealtimePresenceStore,
+  type RealtimePubSubAdapter,
+  type RealtimePubSubEnvelope,
+  type RealtimePubSubListener,
+  type RedisPresenceClientLike,
+  type RedisRealtimePresenceStoreOptions,
+  type RedisStreamEntryTuple,
+  type RedisStreamReadTuple,
+  type RedisStreamsClientLike,
+  type RedisStreamsRealtimePubSubAdapter,
+  type RedisStreamsRealtimePubSubOptions,
   type SseEventBuffer,
   type SseEventBufferOptions,
 };
@@ -54,6 +153,8 @@ export const DEFAULT_REALTIME_MAX_BUFFERED_BYTES = 524_288; // 512 KiB
 export const DEFAULT_REALTIME_MAX_PENDING_MESSAGES = 128;
 export const DEFAULT_HEARTBEAT_INTERVAL_MS = 30_000;
 export const DEFAULT_PONG_TIMEOUT_MS = 10_000;
+export const DEFAULT_PRESENCE_TTL_MS = 60_000;
+export const DEFAULT_DEDUPE_WINDOW_SIZE = 512;
 
 export type BackpressureStrategy = 'disconnect' | 'drop-newest' | 'drop-oldest' | 'error';
 
@@ -80,28 +181,7 @@ export class RealtimeBackpressureError extends ForgeHttpError {
   }
 }
 
-export interface RealtimePubSubEnvelope {
-  readonly originNodeId: string;
-  readonly room: string;
-  readonly payload: string;
-  readonly isBinaryBase64?: boolean;
-  readonly event?: string;
-  readonly id?: string;
-  readonly excludeIds?: readonly string[];
-  readonly timestamp: number;
-}
 
-export type RealtimePubSubListener = (envelope: RealtimePubSubEnvelope) => void | Promise<void>;
-
-export interface RealtimePubSubAdapter {
-  readonly name: string;
-  publish(channel: string, envelope: RealtimePubSubEnvelope): Promise<void> | void;
-  subscribe(
-    channel: string,
-    listener: RealtimePubSubListener,
-  ): Promise<() => Promise<void> | void> | (() => Promise<void> | void);
-  close?(): Promise<void> | void;
-}
 
 export interface MemoryRealtimePubSubBus {
   createAdapter(name?: string): RealtimePubSubAdapter;
@@ -198,21 +278,8 @@ export function createRedisRealtimePubSubAdapter(
   const dispatchRawMessage = (fullChannel: string, rawMessage: string): void => {
     const set = channelListeners.get(fullChannel);
     if (!set || set.size === 0) return;
-    let parsed: RealtimePubSubEnvelope;
-    try {
-      parsed = JSON.parse(rawMessage) as RealtimePubSubEnvelope;
-    } catch {
-      return;
-    }
-    if (
-      typeof parsed !== 'object' ||
-      parsed === null ||
-      typeof parsed.originNodeId !== 'string' ||
-      typeof parsed.room !== 'string' ||
-      typeof parsed.payload !== 'string'
-    ) {
-      return;
-    }
+    const parsed = parseRealtimePubSubEnvelope(rawMessage);
+    if (!parsed) return;
     for (const listener of Array.from(set)) {
       void Promise.resolve(listener(parsed)).catch(() => {});
     }
@@ -287,14 +354,7 @@ export function createRedisRealtimePubSubAdapter(
   };
 }
 
-export interface RealtimePresenceEntry<TMetadata extends Record<string, unknown> = Record<string, unknown>> {
-  readonly connectionId: string;
-  readonly room: string;
-  readonly transport: 'websocket' | 'sse';
-  readonly joinedAt: number;
-  readonly updatedAt: number;
-  readonly metadata: Readonly<TMetadata>;
-}
+
 
 export interface RealtimeBroadcastOptions {
   /** Connection ID or array of connection IDs to exclude from receiving the broadcast. */
@@ -343,8 +403,16 @@ export interface SseHubSubscriptionOptions extends CreateSseResponseOptions {
 export interface RealtimeHubOptions {
   /** Unique node identifier for multi-node pub/sub deduplication (default: random UUID). */
   readonly nodeId?: string;
-  /** Optional cross-node pub/sub broker adapter (e.g. Redis or shared memory bus). */
+  /** Optional cross-node pub/sub broker adapter (Redis, Redis Streams, PostgreSQL LISTEN/NOTIFY, NATS, Durable Objects, BroadcastChannel). */
   readonly pubSub?: RealtimePubSubAdapter;
+  /** Optional distributed cluster-wide presence store (Memory, Redis Hash, Edge KV). */
+  readonly presenceStore?: RealtimePresenceStore;
+  /** TTL lease in ms for entries written to `presenceStore` (default: `60_000`). */
+  readonly presenceTtlMs?: number;
+  /** Optional background interval in ms to refresh local presence leases in `presenceStore` (default: `Math.floor(presenceTtlMs / 2)` when `presenceStore` is set; pass `0` to disable automatic timer). */
+  readonly presenceHeartbeatMs?: number;
+  /** Maximum recent remote event IDs remembered to deduplicate at-least-once broker deliveries (default: `512`). */
+  readonly dedupeWindowSize?: number;
   /** Maximum buffered outbound bytes per connection before applying `backpressureStrategy` (default: 512 KiB). */
   readonly maxBufferedBytes?: number;
   /** Maximum pending queued messages per connection before applying `backpressureStrategy` (default: 128). */
@@ -397,6 +465,17 @@ export interface RealtimeHub {
   getPresence<TMetadata extends Record<string, unknown> = Record<string, unknown>>(
     room: string,
   ): readonly RealtimePresenceEntry<TMetadata>[];
+  /**
+   * Returns active presence entries across the entire cluster (reads from `presenceStore` when
+   * configured, falling back to local node presence).
+   */
+  getClusterPresence<TMetadata extends Record<string, unknown> = Record<string, unknown>>(
+    room: string,
+  ): Promise<readonly RealtimePresenceEntry<TMetadata>[]>;
+  /** Returns total active members across the cluster for `room`. */
+  clusterRoomSize(room: string): Promise<number>;
+  /** Renews TTL leases in `presenceStore` for all local active room memberships. Returns refreshed count. */
+  refreshPresence(): Promise<number>;
   updatePresence(
     room: string,
     connectionOrId: WebSocketConnection | string,
@@ -463,13 +542,71 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
   const backpressureStrategy: BackpressureStrategy = options.backpressureStrategy ?? 'disconnect';
   const replayBufferSize = options.replayBufferSize ?? 256;
   const replayBufferTtlMs = options.replayBufferTtlMs ?? 300_000;
+  const presenceTtlMs = Math.max(100, options.presenceTtlMs ?? DEFAULT_PRESENCE_TTL_MS);
+  const presenceHeartbeatMs =
+    options.presenceHeartbeatMs !== undefined
+      ? Math.max(0, options.presenceHeartbeatMs)
+      : Math.max(100, Math.floor(presenceTtlMs / 2));
+  const dedupeWindowSize = Math.max(0, options.dedupeWindowSize ?? DEFAULT_DEDUPE_WINDOW_SIZE);
   const clock = options.clock ?? (() => Date.now());
 
   const subscribersById = new Map<string, InternalSubscriber>();
   const roomMembers = new Map<string, Map<string, RealtimePresenceEntry>>();
   const roomReplayBuffers = new Map<string, SseEventBuffer<unknown>>();
   const pubSubUnsubs = new Map<string, () => Promise<void> | void>();
+  const seenRemoteEventIds = new Set<string>();
+  let globalPubSubUnsub: (() => Promise<void> | void) | null = null;
+  let presenceTimer: ReturnType<typeof setInterval> | null = null;
   let eventSeq = 0;
+
+  function isDuplicateRemoteEvent(envelope: RealtimePubSubEnvelope): boolean {
+    if (dedupeWindowSize === 0 || envelope.id === undefined) {
+      return false;
+    }
+    const dedupeKey = `${envelope.originNodeId}:${envelope.room}:${envelope.id}`;
+    if (seenRemoteEventIds.has(dedupeKey)) {
+      return true;
+    }
+    seenRemoteEventIds.add(dedupeKey);
+    if (seenRemoteEventIds.size > dedupeWindowSize) {
+      const oldest = seenRemoteEventIds.values().next().value;
+      if (oldest !== undefined) {
+        seenRemoteEventIds.delete(oldest);
+      }
+    }
+    return false;
+  }
+
+  function stopPresenceTimer(): void {
+    if (presenceTimer !== null) {
+      clearInterval(presenceTimer);
+      presenceTimer = null;
+    }
+  }
+
+  async function refreshPresenceInternal(): Promise<number> {
+    if (!options.presenceStore) return 0;
+    let refreshed = 0;
+    for (const [room, members] of Array.from(roomMembers.entries())) {
+      for (const entry of Array.from(members.values())) {
+        await options.presenceStore.set(room, entry, presenceTtlMs);
+        refreshed += 1;
+      }
+    }
+    return refreshed;
+  }
+
+  function startPresenceTimerIfNeeded(): void {
+    if (!options.presenceStore || presenceHeartbeatMs <= 0 || presenceTimer !== null) {
+      return;
+    }
+    presenceTimer = setInterval(() => {
+      void refreshPresenceInternal().catch(() => {});
+    }, presenceHeartbeatMs);
+    if (typeof presenceTimer === 'object' && presenceTimer !== null && 'unref' in presenceTimer) {
+      (presenceTimer as { unref?: () => void }).unref?.();
+    }
+  }
 
   function ensureRoomReplayBuffer(room: string): SseEventBuffer<unknown> {
     let buf = roomReplayBuffers.get(room);
@@ -506,7 +643,7 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
       return;
     }
     const unsub = await options.pubSub.subscribe(`room:${room}`, (envelope) => {
-      if (envelope.originNodeId === nodeId) {
+      if (envelope.originNodeId === nodeId || isDuplicateRemoteEvent(envelope)) {
         return;
       }
       const wsPayload: WebSocketMessageData = envelope.isBinaryBase64
@@ -522,6 +659,37 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
     pubSubUnsubs.set(room, unsub);
   }
 
+  async function ensurePubSubGlobalSubscription(): Promise<void> {
+    if (!options.pubSub || globalPubSubUnsub !== null) {
+      return;
+    }
+    globalPubSubUnsub = await options.pubSub.subscribe('__global__', (envelope) => {
+      if (envelope.originNodeId === nodeId || isDuplicateRemoteEvent(envelope)) {
+        return;
+      }
+      const wsPayload: WebSocketMessageData = envelope.isBinaryBase64
+        ? decodeBase64ToBytes(envelope.payload)
+        : envelope.payload;
+      deliverAllLocal(wsPayload, envelope.payload, {
+        ...(envelope.event !== undefined ? { event: envelope.event } : {}),
+        ...(envelope.id !== undefined ? { id: envelope.id } : {}),
+        ...(envelope.excludeIds !== undefined ? { exclude: envelope.excludeIds } : {}),
+        localOnly: true,
+      });
+    });
+  }
+
+  async function cleanupEmptyGlobalSub(): Promise<void> {
+    if (subscribersById.size === 0) {
+      stopPresenceTimer();
+      if (globalPubSubUnsub !== null) {
+        const unsub = globalPubSubUnsub;
+        globalPubSubUnsub = null;
+        await unsub();
+      }
+    }
+  }
+
   async function cleanupEmptyRoom(room: string): Promise<void> {
     const members = roomMembers.get(room);
     if (members && members.size === 0) {
@@ -532,12 +700,18 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
         await unsub();
       }
     }
+    await cleanupEmptyGlobalSub();
   }
 
-  function removeSubscriberFromAllRoomsSync(sub: InternalSubscriber): string[] {
+  function removeSubscriberFromAllRoomsSync(sub: InternalSubscriber): {
+    readonly emptiedRooms: string[];
+    readonly leftRooms: string[];
+  } {
     const emptiedRooms: string[] = [];
+    const leftRooms: string[] = [];
     for (const room of Array.from(sub.rooms)) {
       sub.rooms.delete(room);
+      leftRooms.push(room);
       const members = roomMembers.get(room);
       if (members) {
         members.delete(sub.id);
@@ -545,9 +719,12 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
           emptiedRooms.push(room);
         }
       }
+      if (options.presenceStore) {
+        void Promise.resolve(options.presenceStore.delete(room, sub.id)).catch(() => {});
+      }
     }
     subscribersById.delete(sub.id);
-    return emptiedRooms;
+    return { emptiedRooms, leftRooms };
   }
 
   function getEffectiveBufferedBytes(sub: InternalSubscriber): number {
@@ -568,8 +745,8 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
   ): RealtimeSendResult {
     if (sub.transport === 'sse') {
       if (!sub.sse || sub.sse.closed) {
-        const emptied = removeSubscriberFromAllRoomsSync(sub);
-        for (const r of emptied) {
+        const { emptiedRooms } = removeSubscriberFromAllRoomsSync(sub);
+        for (const r of emptiedRooms) {
           void cleanupEmptyRoom(r);
         }
         return { delivered: false, dropped: false, disconnected: true };
@@ -584,8 +761,8 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
 
     const ws = sub.ws;
     if (!ws || ws.readyState !== 'open') {
-      const emptied = removeSubscriberFromAllRoomsSync(sub);
-      for (const r of emptied) {
+      const { emptiedRooms } = removeSubscriberFromAllRoomsSync(sub);
+      for (const r of emptiedRooms) {
         void cleanupEmptyRoom(r);
       }
       return { delivered: false, dropped: false, disconnected: true };
@@ -630,8 +807,8 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
       }
 
       // Default: 'disconnect' slow consumer with 1008 Policy Violation
-      const emptied = removeSubscriberFromAllRoomsSync(sub);
-      for (const r of emptied) {
+      const { emptiedRooms } = removeSubscriberFromAllRoomsSync(sub);
+      for (const r of emptiedRooms) {
         void cleanupEmptyRoom(r);
       }
       ws.close(1008, 'Backpressure limit exceeded');
@@ -721,6 +898,58 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
     };
   }
 
+  function deliverAllLocal(
+    wsData: WebSocketMessageData,
+    stringData: string,
+    bcastOpts?: RealtimeBroadcastOptions,
+  ): RealtimeBroadcastResult {
+    eventSeq += 1;
+    const eventId = bcastOpts?.id ?? `global_${eventSeq}`;
+    const excludeSet =
+      bcastOpts?.exclude === undefined
+        ? null
+        : new Set(
+            typeof bcastOpts.exclude === 'string' ? [bcastOpts.exclude] : bcastOpts.exclude,
+          );
+
+    let deliveredWebSockets = 0;
+    let deliveredSse = 0;
+    let droppedBackpressure = 0;
+    let disconnectedBackpressure = 0;
+
+    for (const sub of Array.from(subscribersById.values())) {
+      if (excludeSet && excludeSet.has(sub.id)) {
+        continue;
+      }
+      const res = deliverToSubscriber(sub, wsData, stringData, {
+        id: eventId,
+        ...(bcastOpts?.event !== undefined ? { event: bcastOpts.event } : {}),
+      });
+      if (res.delivered) {
+        if (sub.transport === 'sse') {
+          deliveredSse += 1;
+        } else {
+          deliveredWebSockets += 1;
+        }
+      }
+      if (res.dropped) {
+        droppedBackpressure += 1;
+      }
+      if (res.disconnected) {
+        disconnectedBackpressure += 1;
+      }
+    }
+
+    return {
+      room: '*',
+      eventId,
+      deliveredWebSockets,
+      deliveredSse,
+      droppedBackpressure,
+      disconnectedBackpressure,
+    };
+  }
+
   return {
     nodeId,
 
@@ -740,19 +969,23 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
 
       const now = clock();
       const existing = members.get(connection.id);
-      members.set(
-        connection.id,
-        Object.freeze({
-          connectionId: connection.id,
-          room,
-          transport: 'websocket',
-          joinedAt: existing?.joinedAt ?? now,
-          updatedAt: now,
-          metadata: Object.freeze({ ...(existing?.metadata ?? {}), ...metadata }),
-        }),
-      );
+      const entry: RealtimePresenceEntry = Object.freeze({
+        connectionId: connection.id,
+        room,
+        transport: 'websocket',
+        joinedAt: existing?.joinedAt ?? now,
+        updatedAt: now,
+        nodeId,
+        metadata: Object.freeze({ ...(existing?.metadata ?? {}), ...metadata }),
+      });
+      members.set(connection.id, entry);
 
       await ensurePubSubRoomSubscription(room);
+      await ensurePubSubGlobalSubscription();
+      if (options.presenceStore) {
+        await options.presenceStore.set(room, entry, presenceTtlMs);
+        startPresenceTimerIfNeeded();
+      }
     },
 
     async leave(room: string, connectionOrId: WebSocketConnection | string): Promise<void> {
@@ -767,7 +1000,14 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
       const members = roomMembers.get(room);
       if (members) {
         members.delete(id);
+      }
+      if (options.presenceStore) {
+        await options.presenceStore.delete(room, id);
+      }
+      if (members) {
         await cleanupEmptyRoom(room);
+      } else {
+        await cleanupEmptyGlobalSub();
       }
     },
 
@@ -775,10 +1015,11 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
       const id = resolveConnectionId(connectionOrId);
       const sub = subscribersById.get(id);
       if (!sub) return;
-      const emptied = removeSubscriberFromAllRoomsSync(sub);
-      for (const room of emptied) {
+      const { emptiedRooms } = removeSubscriberFromAllRoomsSync(sub);
+      for (const room of emptiedRooms) {
         await cleanupEmptyRoom(room);
       }
+      await cleanupEmptyGlobalSub();
     },
 
     async broadcast(
@@ -816,51 +1057,28 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
       bcastOpts?: RealtimeBroadcastOptions,
     ): Promise<RealtimeBroadcastResult> {
       const normalized = normalizeOutboundPayload(payload);
-      eventSeq += 1;
-      const eventId = bcastOpts?.id ?? `global_${eventSeq}`;
-      const excludeSet =
-        bcastOpts?.exclude === undefined
-          ? null
-          : new Set(
-              typeof bcastOpts.exclude === 'string' ? [bcastOpts.exclude] : bcastOpts.exclude,
-            );
+      const result = deliverAllLocal(normalized.wsData, normalized.stringData, bcastOpts);
 
-      let deliveredWebSockets = 0;
-      let deliveredSse = 0;
-      let droppedBackpressure = 0;
-      let disconnectedBackpressure = 0;
-
-      for (const sub of Array.from(subscribersById.values())) {
-        if (excludeSet && excludeSet.has(sub.id)) {
-          continue;
-        }
-        const res = deliverToSubscriber(sub, normalized.wsData, normalized.stringData, {
-          id: eventId,
+      if (options.pubSub && !bcastOpts?.localOnly) {
+        const excludeIds =
+          bcastOpts?.exclude === undefined
+            ? undefined
+            : typeof bcastOpts.exclude === 'string'
+              ? [bcastOpts.exclude]
+              : bcastOpts.exclude;
+        await options.pubSub.publish('__global__', {
+          originNodeId: nodeId,
+          room: '*',
+          payload: normalized.stringData,
+          ...(normalized.isBinary ? { isBinaryBase64: true } : {}),
+          id: result.eventId,
           ...(bcastOpts?.event !== undefined ? { event: bcastOpts.event } : {}),
+          ...(excludeIds !== undefined ? { excludeIds } : {}),
+          timestamp: clock(),
         });
-        if (res.delivered) {
-          if (sub.transport === 'sse') {
-            deliveredSse += 1;
-          } else {
-            deliveredWebSockets += 1;
-          }
-        }
-        if (res.dropped) {
-          droppedBackpressure += 1;
-        }
-        if (res.disconnected) {
-          disconnectedBackpressure += 1;
-        }
       }
 
-      return {
-        room: '*',
-        eventId,
-        deliveredWebSockets,
-        deliveredSse,
-        droppedBackpressure,
-        disconnectedBackpressure,
-      };
+      return result;
     },
 
     sendTo(
@@ -935,6 +1153,29 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
       return Array.from(m.values()) as RealtimePresenceEntry<TMetadata>[];
     },
 
+    async getClusterPresence<TMetadata extends Record<string, unknown> = Record<string, unknown>>(
+      room: string,
+    ): Promise<readonly RealtimePresenceEntry<TMetadata>[]> {
+      if (options.presenceStore) {
+        return options.presenceStore.list<TMetadata>(room);
+      }
+      const m = roomMembers.get(room);
+      if (!m) return [];
+      return Array.from(m.values()) as RealtimePresenceEntry<TMetadata>[];
+    },
+
+    async clusterRoomSize(room: string): Promise<number> {
+      if (options.presenceStore) {
+        const list = await options.presenceStore.list(room);
+        return list.length;
+      }
+      return roomMembers.get(room)?.size ?? 0;
+    },
+
+    async refreshPresence(): Promise<number> {
+      return refreshPresenceInternal();
+    },
+
     updatePresence(
       room: string,
       connectionOrId: WebSocketConnection | string,
@@ -946,14 +1187,18 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
       if (!m || !existing) {
         return false;
       }
-      m.set(
-        id,
-        Object.freeze({
-          ...existing,
-          updatedAt: clock(),
-          metadata: Object.freeze({ ...existing.metadata, ...metadata }),
-        }),
-      );
+      const updated: RealtimePresenceEntry = Object.freeze({
+        ...existing,
+        updatedAt: clock(),
+        nodeId,
+        metadata: Object.freeze({ ...existing.metadata, ...metadata }),
+      });
+      m.set(id, updated);
+      if (options.presenceStore) {
+        void Promise.resolve(options.presenceStore.set(room, updated, presenceTtlMs)).catch(
+          () => {},
+        );
+      }
       return true;
     },
 
@@ -1001,18 +1246,22 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
               members = new Map<string, RealtimePresenceEntry>();
               roomMembers.set(room, members);
             }
-            members.set(
-              connId,
-              Object.freeze({
-                connectionId: connId,
-                room,
-                transport: 'sse',
-                joinedAt: now,
-                updatedAt: now,
-                metadata: Object.freeze({ ...(subOptions.metadata ?? {}) }),
-              }),
-            );
+            const sseEntry: RealtimePresenceEntry = Object.freeze({
+              connectionId: connId,
+              room,
+              transport: 'sse',
+              joinedAt: now,
+              updatedAt: now,
+              nodeId,
+              metadata: Object.freeze({ ...(subOptions.metadata ?? {}) }),
+            });
+            members.set(connId, sseEntry);
             await ensurePubSubRoomSubscription(room);
+            await ensurePubSubGlobalSubscription();
+            if (options.presenceStore) {
+              await options.presenceStore.set(room, sseEntry, presenceTtlMs);
+              startPresenceTimerIfNeeded();
+            }
 
             if (replayMissed && resolvedLastId) {
               ensureRoomReplayBuffer(room).replayTo(stream, resolvedLastId);
@@ -1029,10 +1278,11 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
             });
           }
 
-          const emptied = removeSubscriberFromAllRoomsSync(sub);
-          for (const r of emptied) {
+          const { emptiedRooms } = removeSubscriberFromAllRoomsSync(sub);
+          for (const r of emptiedRooms) {
             await cleanupEmptyRoom(r);
           }
+          await cleanupEmptyGlobalSub();
         },
         {
           ...(subOptions.headers !== undefined ? { headers: subOptions.headers } : {}),
@@ -1049,6 +1299,14 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
     },
 
     async closeAll(code = 1001, reason = 'Server shutting down'): Promise<void> {
+      stopPresenceTimer();
+      for (const [room, members] of Array.from(roomMembers.entries())) {
+        if (options.presenceStore) {
+          for (const memberId of Array.from(members.keys())) {
+            await options.presenceStore.delete(room, memberId);
+          }
+        }
+      }
       for (const sub of Array.from(subscribersById.values())) {
         if (sub.ws && sub.ws.readyState === 'open') {
           sub.ws.close(code, reason);
@@ -1059,10 +1317,16 @@ export function createRealtimeHub(options: RealtimeHubOptions = {}): RealtimeHub
       }
       subscribersById.clear();
       roomMembers.clear();
+      seenRemoteEventIds.clear();
       for (const unsub of Array.from(pubSubUnsubs.values())) {
         await unsub();
       }
       pubSubUnsubs.clear();
+      if (globalPubSubUnsub !== null) {
+        const unsub = globalPubSubUnsub;
+        globalPubSubUnsub = null;
+        await unsub();
+      }
       await options.pubSub?.close?.();
     },
   };

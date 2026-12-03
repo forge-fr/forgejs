@@ -1,7 +1,7 @@
 {
   "name": "@forge-fr/cache",
   "version": "1.0.0",
-  "description": "Cache abstraction with bounded in-memory LRU, single-flight stampede protection, tag invalidation, prototype-safe serialization, Redis (ioredis) adapter, and ForgeJS plugin.",
+  "description": "Cache abstraction with bounded in-memory LRU, single-flight stampede protection, tag invalidation, prototype-safe serialization, Redis (ioredis), Cloudflare Workers KV, Upstash Redis HTTP REST adapters, and ForgeJS plugin.",
   "type": "module",
   "sideEffects": false,
   "license": "MIT",
@@ -14,6 +14,9 @@
     "lru",
     "redis",
     "ioredis",
+    "upstash",
+    "cloudflare-kv",
+    "edge",
     "ttl",
     "typescript",
     "bun",
@@ -24,7 +27,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

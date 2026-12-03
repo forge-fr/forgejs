@@ -1,8 +1,8 @@
 import type { AuthIdentity } from '@forge-fr/auth';
 
 export interface Actor {
-  readonly subject: string;
-  readonly tenantId?: string;
+  readonly subject: string | number;
+  readonly tenantId?: string | number;
   readonly roles: readonly string[];
   readonly permissions: readonly string[];
   readonly scopes: readonly string[];
@@ -20,8 +20,8 @@ export interface AuthorizationDecision {
 }
 
 export interface AuthorizationAuditEvent {
-  readonly subject: string | null;
-  readonly tenantId: string | null;
+  readonly subject: string | number | null;
+  readonly tenantId: string | number | null;
   readonly action: string;
   readonly allowed: boolean;
   readonly effect: AuthorizationEffect;
@@ -46,12 +46,16 @@ export function isForbiddenKey(key: string): boolean {
 }
 
 export function isValidActor(actor: Actor | null | undefined): actor is Actor {
-  return (
-    actor !== null &&
-    actor !== undefined &&
-    typeof actor.subject === 'string' &&
-    actor.subject.trim().length > 0
-  );
+  if (actor === null || actor === undefined) {
+    return false;
+  }
+  if (typeof actor.subject === 'string') {
+    return actor.subject.trim().length > 0;
+  }
+  if (typeof actor.subject === 'number') {
+    return Number.isFinite(actor.subject);
+  }
+  return false;
 }
 
 export function actorFromIdentity(identity: AuthIdentity): Actor {

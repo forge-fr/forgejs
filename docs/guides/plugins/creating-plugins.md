@@ -64,7 +64,7 @@ const MetricsPortToken = createToken<number>('metrics.port');
 const MetricsPlugin = definePlugin({
   name: 'metrics-plugin',
   version: '1.0.0',
-  forgeVersion: '^1.0.0-rc.1',
+  forgeVersion: '^1.0.0',
   capabilities: ['di:register', 'health:register'],
   configSchema: z.object({ port: z.number().int().min(1024).default(9090) }),
   register(ctx, config) {

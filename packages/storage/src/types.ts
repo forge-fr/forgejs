@@ -1,6 +1,6 @@
 import type { SecretValue } from '@forge-fr/core';
 
-export type StorageDriver = 'memory' | 'local' | 's3';
+export type StorageDriver = 'memory' | 'local' | 's3' | 'r2';
 
 export type StorageUploadData =
   | Uint8Array
@@ -98,4 +98,76 @@ export interface S3StorageOptions extends StorageValidationConfig {
   readonly allowInsecureHttp?: boolean;
   /** Optional custom fetch implementation. Default: `globalThis.fetch`. */
   readonly fetch?: typeof fetch;
+}
+
+export interface R2HttpMetadataLike {
+  readonly contentType?: string;
+  readonly cacheControl?: string;
+  readonly contentDisposition?: string;
+  readonly contentEncoding?: string;
+  readonly contentLanguage?: string;
+}
+
+export interface R2ObjectLike {
+  readonly key: string;
+  readonly size: number;
+  readonly etag: string;
+  readonly httpEtag?: string;
+  readonly uploaded?: Date | string;
+  readonly httpMetadata?: R2HttpMetadataLike;
+  readonly customMetadata?: Readonly<Record<string, string>>;
+}
+
+export interface R2ObjectBodyLike extends R2ObjectLike {
+  readonly body?: ReadableStream<Uint8Array> | null;
+  arrayBuffer(): Promise<ArrayBuffer>;
+  bytes?(): Promise<Uint8Array>;
+  text(): Promise<string>;
+}
+
+export interface R2ObjectsListLike {
+  readonly objects: readonly R2ObjectLike[];
+  readonly truncated: boolean;
+  readonly cursor?: string;
+}
+
+export interface R2PutOptionsLike {
+  readonly httpMetadata?: R2HttpMetadataLike;
+  readonly customMetadata?: Record<string, string>;
+}
+
+export interface R2ListOptionsLike {
+  readonly prefix?: string;
+  readonly cursor?: string;
+  readonly limit?: number;
+  readonly include?: readonly ('httpMetadata' | 'customMetadata')[];
+}
+
+/**
+ * Structural subset of Cloudflare Workers `R2Bucket` binding.
+ * Zero dependency on `@cloudflare/workers-types`.
+ */
+export interface R2BucketLike {
+  head(key: string): Promise<R2ObjectLike | null>;
+  get(key: string): Promise<R2ObjectBodyLike | null>;
+  put(
+    key: string,
+    value: ArrayBuffer | ArrayBufferView | ReadableStream<Uint8Array> | string | null,
+    options?: R2PutOptionsLike,
+  ): Promise<R2ObjectLike | null>;
+  delete(keys: string | string[]): Promise<void>;
+  list(options?: R2ListOptionsLike): Promise<R2ObjectsListLike>;
+}
+
+export interface R2StorageOptions extends StorageValidationConfig {
+  /** Native Cloudflare Workers `R2Bucket` binding (e.g. `env.UPLOADS`). */
+  readonly bucket: R2BucketLike;
+  /** Optional logical key prefix applied transparently to all bucket operations. */
+  readonly keyPrefix?: string;
+  /** Optional public origin (e.g. `https://assets.example.com`) to enable HMAC signed URLs. */
+  readonly publicBaseUrl?: string;
+  /** Secret key used with Web Crypto HMAC-SHA256 when `publicBaseUrl` is configured. */
+  readonly signingKey?: string | SecretValue<string>;
+  /** Opt in to plain `http://` for `publicBaseUrl` in local dev only. Default: `false`. */
+  readonly allowInsecureHttp?: boolean;
 }

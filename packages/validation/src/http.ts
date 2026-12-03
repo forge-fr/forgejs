@@ -322,10 +322,23 @@ export function validateRequest<TSchemas extends RouteValidationSchemas>(
   }, schemas);
 }
 
-export type ValidatedRouteHandler<TSchemas extends RouteValidationSchemas> = (
+export type ValidatedRouteHandler<
+  TSchemas extends RouteValidationSchemas,
+  TResult extends RouteHandlerResult = RouteHandlerResult,
+> = (
   ctx: ForgeContext,
   input: ValidatedInput<TSchemas>,
-) => Promise<RouteHandlerResult> | RouteHandlerResult;
+) => Promise<TResult> | TResult;
+
+export interface TypedValidatedRouteHandler<
+  TSchemas extends RouteValidationSchemas = RouteValidationSchemas,
+  TResult = unknown,
+> extends ForgeRouteHandler {
+  readonly '~forgeRoute'?: {
+    readonly schemas: TSchemas;
+    readonly result: TResult;
+  };
+}
 
 export function validatedHandler<
   TBody extends AnySchema | undefined = undefined,
@@ -333,11 +346,18 @@ export function validatedHandler<
   TParams extends AnySchema | undefined = undefined,
   THeaders extends AnySchema | undefined = undefined,
   TResponse extends AnySchema | undefined = undefined,
+  TResult extends RouteHandlerResult = RouteHandlerResult,
 >(
   schemas: RouteValidationSchemas<TBody, TQuery, TParams, THeaders, TResponse>,
-  handler: ValidatedRouteHandler<RouteValidationSchemas<TBody, TQuery, TParams, THeaders, TResponse>>,
+  handler: ValidatedRouteHandler<
+    RouteValidationSchemas<TBody, TQuery, TParams, THeaders, TResponse>,
+    TResult
+  >,
   options: HttpValidationOptions = {},
-): ForgeRouteHandler {
+): TypedValidatedRouteHandler<
+  RouteValidationSchemas<TBody, TQuery, TParams, THeaders, TResponse>,
+  TResult
+> {
   const responseSchema = schemas.response;
   const typedSchemas = schemas as RouteValidationSchemas;
 

@@ -5,7 +5,7 @@
 - **Section**: Core Concepts
 - **Packages**: @forge-fr/core, @forge-fr/http
 - **Version**: v1.0.0
-- **Updated**: 2026-11-27
+- **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/concepts/error-handling
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/concepts/error-handling.md
 - **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/architecture.md
@@ -14,7 +14,7 @@
 
 | Class | HTTP Status | Shown to Client? | Common Use Case |
 | --- | --- | --- | --- |
-| ValidationError | 400 | Yes (safe field issues) | Invalid params, query, headers, or JSON body |
+| ValidationError | 400 | Yes (safe field issues) | Invalid params, query, headers, or JSON body (accepts object or array details) |
 | UnauthorizedError | 401 | Yes | Missing, expired, or invalid login credentials |
 | ForbiddenError | 403 | Yes | User is logged in but lacks permission or tenant access |
 | NotFoundError | 404 | Yes | Requested record or route does not exist |
@@ -24,7 +24,7 @@
 
 ## Safe production error responses
 
-Unexpected errors are automatically wrapped by normalizeError() into InternalError with expose: false. In production, clients receive only a generic message, error code, and requestId — never stack traces or database URLs.
+Unexpected errors are automatically wrapped by normalizeError() into InternalError with expose: false. ValidationError and ForgeErrorOptions accept both key-value records and array details (Record<string, unknown> | readonly unknown[]), so you can pass Zod issues or string lists directly.
 
 **File: `src/errors.ts`**
 

@@ -2,6 +2,7 @@ export {
   BunAdapter,
   createBunAdapter,
   type BunAdapterOptions,
+  type BunRouteHandlerLike,
   type BunServeLike,
   type BunServeOptionsLike,
   type BunServerLike,

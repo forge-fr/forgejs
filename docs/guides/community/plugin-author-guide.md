@@ -31,7 +31,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "peerDependencies": {
     "@forge-fr/core": "^1.0.0"

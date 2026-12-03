@@ -4,8 +4,10 @@ import {
   DEFAULT_MAX_MULTIPART_BYTES,
   type FastBoundedTextRequest,
   hasForbiddenKey,
+  isJsonContentType,
   readBoundedBytes,
   readBoundedJson,
+  readBoundedJsonBodyUnchecked,
   readBoundedMultipart,
   readBoundedText,
   readBoundedUrlEncoded,
@@ -19,12 +21,19 @@ import {
   type BinaryResponseOptions,
   type DownloadResponseOptions,
 } from './binary.js';
-import { BadRequestError, ContextKeyNotFoundError, ResponseCommittedError } from './errors.js';
+import {
+  BadRequestError,
+  ContextKeyNotFoundError,
+  PayloadTooLargeError,
+  ResponseCommittedError,
+  UnsupportedMediaTypeError,
+} from './errors.js';
 import type { AnyContextKey, ContextKey, DefaultedContextKey } from './context-key.js';
 import {
   FastResponse,
   copyFastBody,
   createFastResponse,
+  createFastStaticJsonResponse,
   createFastStaticResponse,
 } from './fast-body.js';
 import { readMultipartStream } from './multipart-stream.js';
@@ -43,6 +52,7 @@ import type {
   RuntimeRequestMeta,
   SseProducer,
   SseResponseOptions,
+  TypedResponse,
 } from './types.js';
 
 const FORBIDDEN_QUERY_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -227,12 +237,17 @@ export interface ContextColdState {
 }
 
 export interface FastHeaderMeta extends RuntimeRequestMeta {
+  readonly rawUrl?: string;
+  readonly method?: string;
   _getHeader?(lowerName: string): string | null;
+  _createRequest?(): Request;
+  _readBoundedText?(maxBytes: number): Promise<string>;
+  cleanup?(): void;
   requestIP?(req: Request): { readonly address?: string } | null;
 }
 
 export class ForgeContextImpl implements ForgeContext {
-  public readonly request: Request;
+  private _request: Request | null;
   public readonly method: string;
   public readonly path: string;
   private readonly rawUrl: string;
@@ -251,7 +266,7 @@ export class ForgeContextImpl implements ForgeContext {
   public _cold: ContextColdState | null = null;
 
   public constructor(
-    optionsOrReq: CreateContextOptions | Request,
+    optionsOrReq: CreateContextOptions | Request | null,
     fastMethod?: string,
     fastRawUrl?: string,
     fastPath?: string,
@@ -260,8 +275,7 @@ export class ForgeContextImpl implements ForgeContext {
     fastTrustedReqId?: string,
   ) {
     if (fastCfg !== undefined) {
-      const req = optionsOrReq as Request;
-      this.request = req;
+      this._request = optionsOrReq as Request | null;
       this.method = fastMethod!;
       this.rawUrl = fastRawUrl!;
       this.path = fastPath!;
@@ -272,7 +286,7 @@ export class ForgeContextImpl implements ForgeContext {
     }
 
     const options = optionsOrReq as CreateContextOptions;
-    this.request = options.request;
+    this._request = options.request;
     const m = options.request.method;
     this.method =
       m === 'GET' || m === 'POST' || m === 'PUT' || m === 'DELETE' || m === 'PATCH' || m === 'HEAD' || m === 'OPTIONS'
@@ -320,7 +334,7 @@ export class ForgeContextImpl implements ForgeContext {
   }
 
   public static createFast(
-    request: Request,
+    request: Request | null,
     method: string,
     rawUrl: string,
     path: string,
@@ -337,6 +351,13 @@ export class ForgeContextImpl implements ForgeContext {
       meta,
       trustedRequestId,
     );
+  }
+
+  public get request(): Request {
+    if (this._request === null) {
+      this._request = this._meta!._createRequest!();
+    }
+    return this._request;
   }
 
   private ensureCold(): ContextColdState {
@@ -462,70 +483,11 @@ export class ForgeContextImpl implements ForgeContext {
     return cold.bodyReader;
   }
 
-  public _readValidationBody(options: {
-    readonly maxBodyBytes?: number;
-    readonly allowProtoKeys?: boolean;
-  }): Promise<unknown> {
-    const limit = options.maxBodyBytes ?? this._cfg.defaultMaxBytes;
-    const fastReq = this.request as unknown as FastBoundedTextRequest;
-
-    if (typeof fastReq._readBoundedText === 'function') {
-      const rawCt = this.header('content-type');
-      if (
-        rawCt !== null &&
-        (rawCt === 'application/x-www-form-urlencoded' ||
-          rawCt.startsWith('application/x-www-form-urlencoded;'))
-      ) {
-        return readBoundedUrlEncoded(this.request, { maxBytes: limit });
-      }
-      return fastReq._readBoundedText(limit).then((rawText) => {
-        if (
-          rawText.length === 0 ||
-          (rawText.charCodeAt(0) <= 32 && rawText.trim().length === 0)
-        ) {
-          throw new BadRequestError('Request body is empty; expected valid JSON');
-        }
-        let parsed: unknown;
-        try {
-          parsed = JSON.parse(rawText);
-        } catch (err: unknown) {
-          throw new BadRequestError('Malformed JSON request body', { cause: err });
-        }
-        if (options.allowProtoKeys === true || !hasForbiddenKey(parsed)) {
-          return parsed;
-        }
-        return stripForbiddenKeys(parsed);
-      });
-    }
-
-    if (limit >= DEFAULT_MAX_BODY_BYTES) {
-      const contentLengthHeader = this.header('content-length');
-      if (contentLengthHeader !== null) {
-        const declaredLength = Number(contentLengthHeader);
-        if (Number.isFinite(declaredLength) && declaredLength <= limit) {
-          return this.request.json().then(
-            (parsed: unknown) => {
-              if (options.allowProtoKeys === true || !hasForbiddenKey(parsed)) {
-                return parsed;
-              }
-              return stripForbiddenKeys(parsed);
-            },
-            (err: unknown) => {
-              const rawCt = this.header('content-type');
-              if (
-                rawCt !== null &&
-                (rawCt === 'application/x-www-form-urlencoded' ||
-                  rawCt.startsWith('application/x-www-form-urlencoded;'))
-              ) {
-                return readBoundedUrlEncoded(this.request, { maxBytes: limit });
-              }
-              throw new BadRequestError('Malformed JSON request body', { cause: err });
-            },
-          );
-        }
-      }
-    }
-
+  private _readValidationBodyFast(
+    fastReader: FastBoundedTextRequest,
+    limit: number,
+    allowProtoKeys: boolean,
+  ): Promise<unknown> {
     const rawCt = this.header('content-type');
     if (
       rawCt !== null &&
@@ -534,10 +496,101 @@ export class ForgeContextImpl implements ForgeContext {
     ) {
       return readBoundedUrlEncoded(this.request, { maxBytes: limit });
     }
-    return readBoundedJson(this.request, {
-      maxBytes: limit,
-      ...(options.allowProtoKeys !== undefined ? { allowProtoKeys: options.allowProtoKeys } : {}),
+    return fastReader._readBoundedText!(limit).then((rawText) => {
+      if (
+        rawText.length === 0 ||
+        (rawText.charCodeAt(0) <= 32 && rawText.trim().length === 0)
+      ) {
+        throw new BadRequestError('Request body is empty; expected valid JSON');
+      }
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (err: unknown) {
+        throw new BadRequestError('Malformed JSON request body', { cause: err });
+      }
+      if (allowProtoKeys || !hasForbiddenKey(parsed)) {
+        return parsed;
+      }
+      return stripForbiddenKeys(parsed);
     });
+  }
+
+  public _readValidationBody(options: {
+    readonly maxBodyBytes?: number;
+    readonly allowProtoKeys?: boolean;
+  }): Promise<unknown> {
+    const limit = options.maxBodyBytes ?? this._cfg.defaultMaxBytes;
+    const allowProtoKeys = options.allowProtoKeys === true;
+
+    const metaFastReq = this._meta as FastBoundedTextRequest | undefined;
+    if (metaFastReq !== undefined && typeof metaFastReq._readBoundedText === 'function') {
+      return this._readValidationBodyFast(metaFastReq, limit, allowProtoKeys);
+    }
+    const fastReq = this.request as unknown as FastBoundedTextRequest;
+    if (typeof fastReq._readBoundedText === 'function') {
+      return this._readValidationBodyFast(fastReq, limit, allowProtoKeys);
+    }
+
+    const rawCt = this.header('content-type');
+    if (rawCt !== null) {
+      if (
+        rawCt === 'application/x-www-form-urlencoded' ||
+        rawCt.startsWith('application/x-www-form-urlencoded;')
+      ) {
+        return readBoundedUrlEncoded(this.request, { maxBytes: limit });
+      }
+      if (!isJsonContentType(rawCt)) {
+        return Promise.reject(
+          new UnsupportedMediaTypeError(
+            `Expected application/json content-type, received "${rawCt}"`,
+          ),
+        );
+      }
+    }
+
+    if (!Number.isInteger(limit) || limit < 0) {
+      return Promise.reject(new BadRequestError('Invalid maxBytes limit'));
+    }
+
+    const contentLengthHeader = this.header('content-length');
+    if (contentLengthHeader !== null) {
+      const declaredLength = Number(contentLengthHeader);
+      if (Number.isFinite(declaredLength)) {
+        if (declaredLength > limit) {
+          if (this.request.body !== null) {
+            return this.request.body
+              .cancel()
+              .catch(() => {})
+              .then(() => {
+                throw new PayloadTooLargeError(
+                  limit,
+                  `Request body exceeds limit of ${limit} bytes`,
+                );
+              });
+          }
+          return Promise.reject(
+            new PayloadTooLargeError(limit, `Request body exceeds limit of ${limit} bytes`),
+          );
+        }
+        const runtime = this._meta?.runtime;
+        if (limit >= DEFAULT_MAX_BODY_BYTES || runtime === 'bun' || runtime === 'node') {
+          return this.request.json().then(
+            (parsed) => {
+              if (allowProtoKeys || !hasForbiddenKey(parsed)) {
+                return parsed;
+              }
+              return stripForbiddenKeys(parsed);
+            },
+            (err: unknown) => {
+              throw new BadRequestError('Malformed JSON request body', { cause: err });
+            },
+          );
+        }
+      }
+    }
+
+    return readBoundedJsonBodyUnchecked(this.request, limit, allowProtoKeys);
   }
 
   public get params(): Readonly<Record<string, string>> {
@@ -900,20 +953,35 @@ export class ForgeContextImpl implements ForgeContext {
     this._committed = true;
   }
 
-  public json(data: unknown, init?: ResponseHelperInit): Response {
-    const serialized = JSON.stringify(data);
+  public json<TData = unknown>(data: TData, init?: ResponseHelperInit): TypedResponse<TData> {
     if (init === undefined && (this._cold === null || this._cold.headerOps === null) && this._requestId === undefined) {
-      return createFastStaticResponse(serialized, this.stagedStatus, 'application/json; charset=utf-8');
+      return createFastStaticJsonResponse(data, this.stagedStatus) as TypedResponse<TData>;
     }
     const status = init?.status ?? this.stagedStatus;
     if (init?.headers === undefined && (this._cold === null || this._cold.headerOps === null) && this._requestId === undefined) {
-      return createFastStaticResponse(serialized, status, 'application/json; charset=utf-8');
+      return createFastStaticJsonResponse(data, status) as TypedResponse<TData>;
+    }
+    const serialized = JSON.stringify(data);
+    const { record, setCookies } = this.buildHeaderRecord(
+      init?.headers,
+      'application/json; charset=utf-8',
+    );
+    return createFastResponse(serialized, status, record, setCookies) as TypedResponse<TData>;
+  }
+
+  public jsonString(serializedJson: string, init?: ResponseHelperInit): Response {
+    if (init === undefined && (this._cold === null || this._cold.headerOps === null) && this._requestId === undefined) {
+      return createFastStaticResponse(serializedJson, this.stagedStatus, 'application/json; charset=utf-8');
+    }
+    const status = init?.status ?? this.stagedStatus;
+    if (init?.headers === undefined && (this._cold === null || this._cold.headerOps === null) && this._requestId === undefined) {
+      return createFastStaticResponse(serializedJson, status, 'application/json; charset=utf-8');
     }
     const { record, setCookies } = this.buildHeaderRecord(
       init?.headers,
       'application/json; charset=utf-8',
     );
-    return createFastResponse(serialized, status, record, setCookies);
+    return createFastResponse(serializedJson, status, record, setCookies);
   }
 
   public text(body: string, init?: ResponseHelperInit): Response {

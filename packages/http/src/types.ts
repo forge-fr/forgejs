@@ -231,6 +231,8 @@ export interface UploadedFile {
   readonly type: string;
   readonly size: number;
   readonly blob: Blob;
+  /** Direct access to file buffer bytes when parsed in-memory. */
+  readonly bytes?: Uint8Array;
   arrayBuffer(): Promise<ArrayBuffer>;
   text(): Promise<string>;
 }
@@ -310,6 +312,10 @@ export interface ResponseHelperInit {
   readonly headers?: HeadersInit;
 }
 
+export interface TypedResponse<TData = unknown> extends Response {
+  readonly '~forgeBody'?: TData;
+}
+
 export interface ForgeContext {
   readonly request: Request;
   readonly method: string;
@@ -363,7 +369,8 @@ export interface ForgeContext {
 
   formData(options?: MultipartParseOptions): Promise<ParsedMultipart>;
 
-  json(data: unknown, init?: ResponseHelperInit): Response;
+  json<TData = unknown>(data: TData, init?: ResponseHelperInit): TypedResponse<TData>;
+  jsonString(serializedJson: string, init?: ResponseHelperInit): Response;
   text(body: string, init?: ResponseHelperInit): Response;
   html(body: string, init?: ResponseHelperInit): Response;
   bytes(body: Uint8Array, contentType?: string, init?: ResponseHelperInit): Response;

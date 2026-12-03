@@ -7,7 +7,12 @@ import {
   RouterError,
   type HttpMethod,
   type RegisteredRoute,
+  type RouteMatchResult,
 } from './types.js';
+
+const EMPTY_PARAMS: Readonly<Record<string, string>> = Object.freeze({
+  __proto__: null,
+} as unknown as Record<string, string>);
 
 export interface StoredHandler<THandler, TMiddleware> {
   readonly route: RegisteredRoute<THandler, TMiddleware>;
@@ -101,12 +106,18 @@ export class RadixTree<THandler, TMiddleware> {
       return undefined;
     }
 
-    const params = Object.create(null) as Record<string, string>;
-    for (let i = 0; i < hit.stored.paramNames.length; i += 1) {
-      const name = hit.stored.paramNames[i];
-      const value = captures[i];
-      if (name !== undefined && value !== undefined) {
-        params[name] = value;
+    const params =
+      hit.stored.paramNames.length === 0
+        ? EMPTY_PARAMS
+        : ({ __proto__: null } as unknown as Record<string, string>);
+    if (hit.stored.paramNames.length > 0) {
+      const mutable = params as Record<string, string>;
+      for (let i = 0; i < hit.stored.paramNames.length; i += 1) {
+        const name = hit.stored.paramNames[i];
+        const value = captures[i];
+        if (name !== undefined && value !== undefined) {
+          mutable[name] = value;
+        }
       }
     }
     return {
@@ -130,7 +141,7 @@ export class RadixTree<THandler, TMiddleware> {
       return {
         stored: leaf,
         matchedMethod: this.lastMatchedMethod,
-        params: Object.create(null) as Record<string, string>,
+        params: EMPTY_PARAMS,
       };
     }
 
@@ -141,20 +152,74 @@ export class RadixTree<THandler, TMiddleware> {
       return undefined;
     }
 
-    const params = Object.create(null) as Record<string, string>;
     const paramNames = stored.paramNames;
-    for (let i = 0; i < paramNames.length; i += 1) {
-      const name = paramNames[i];
-      const value = captures[i];
-      if (name !== undefined && value !== undefined) {
-        params[name] = value;
+    let params: Readonly<Record<string, string>>;
+    if (paramNames.length === 0) {
+      params = EMPTY_PARAMS;
+    } else {
+      const mutable = { __proto__: null } as unknown as Record<string, string>;
+      for (let i = 0; i < paramNames.length; i += 1) {
+        const name = paramNames[i];
+        const value = captures[i];
+        if (name !== undefined && value !== undefined) {
+          mutable[name] = value;
+        }
       }
+      params = mutable;
     }
     captures.length = 0;
     return {
       stored,
       matchedMethod: this.lastMatchedMethod,
       params,
+    };
+  }
+
+  public findRouteMatchFromString(
+    method: HttpMethod,
+    pathname: string,
+    autoHead: boolean,
+  ): RouteMatchResult<THandler, TMiddleware> | undefined {
+    if (pathname === '/') {
+      const leaf = this.resolveLeafHandlerFast(this.root, method, autoHead);
+      if (!leaf) return undefined;
+      return {
+        kind: 'found',
+        route: leaf.route,
+        params: EMPTY_PARAMS,
+        matchedMethod: this.lastMatchedMethod,
+      };
+    }
+
+    const captures = this.scratchCaptures;
+    captures.length = 0;
+    const stored = this.searchMethodString(this.root, pathname, 1, method, autoHead, captures);
+    if (!stored) {
+      return undefined;
+    }
+
+    const paramNames = stored.paramNames;
+    let params: Readonly<Record<string, string>>;
+    const paramCount = paramNames.length;
+    if (paramCount === 0) {
+      params = EMPTY_PARAMS;
+    } else {
+      const mutable = { __proto__: null } as unknown as Record<string, string>;
+      for (let i = 0; i < paramCount; i += 1) {
+        const name = paramNames[i];
+        const value = captures[i];
+        if (name !== undefined && value !== undefined) {
+          mutable[name] = value;
+        }
+      }
+      params = mutable;
+    }
+    captures.length = 0;
+    return {
+      kind: 'found',
+      route: stored.route,
+      params,
+      matchedMethod: this.lastMatchedMethod,
     };
   }
 

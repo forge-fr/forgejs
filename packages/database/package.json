@@ -1,7 +1,7 @@
 {
   "name": "@forge-fr/database",
   "version": "1.0.0",
-  "description": "Database lifecycle plugin, health checks, normalized error mapping, transaction & migration contracts, and native PostgreSQL (postgres-js) adapter for ForgeJS.",
+  "description": "Database lifecycle plugin, UnitOfWork, health checks, normalized error mapping, migrations, and drivers for PostgreSQL, SQLite/LibSQL, Cloudflare D1, MySQL/PlanetScale, and Neon Serverless HTTP.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -11,7 +11,13 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./edge": {
+      "types": "./dist/edge.d.ts",
+      "import": "./dist/edge.js",
+      "default": "./dist/edge.js"
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",

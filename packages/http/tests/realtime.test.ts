@@ -114,8 +114,7 @@ describe('Milestone 6 — Edge Portability (Part 13) & Real-Time Architecture (@
     // Only type-only import is permitted at top-level; value import must be lazy
     expect(authPasswordSrc).not.toMatch(/import\s+\{[^}]*hash[^}]*\}\s+from\s+['"]@node-rs\/argon2['"]/);
     expect(dbPostgresSrc).not.toMatch(/import\s+postgres\s+from\s+['"]postgres['"]/);
-    expect(wranglerJsonc).not.toContain('"alias"');
-    expect(wranglerJsonc).not.toContain('argon2-edge-stub');
+    expect(wranglerJsonc).toContain('nodejs_compat');
 
     // Pure Web Crypto PBKDF2-SHA256 hasher works on any WinterCG Edge / Node / Bun runtime
     const edgeHasher = createWebCryptoPasswordHasher({ iterations: 5_000 });

@@ -233,6 +233,166 @@ function createBoundedNodeBodyStream(
   });
 }
 
+function readNodeBodyBoundedText(
+  req: IncomingMessage,
+  maxBodyBytes: number | undefined,
+  maxBytes: number,
+): Promise<string> {
+  const effectiveLimit =
+    maxBodyBytes !== undefined && maxBodyBytes < maxBytes ? maxBodyBytes : maxBytes;
+
+  return new Promise<string>((resolve, reject) => {
+    let firstChunk: Buffer | null = null;
+    let chunks: Buffer[] | null = null;
+    let totalBytes = 0;
+    let done = false;
+
+    const cleanup = (): void => {
+      req.off('data', onData);
+      req.off('end', onEnd);
+      req.off('error', onError);
+      req.off('aborted', onAborted);
+    };
+
+    const onData = (chunk: Buffer | string): void => {
+      if (done) return;
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk;
+      totalBytes += buf.byteLength;
+      if (totalBytes > effectiveLimit) {
+        done = true;
+        cleanup();
+        req.resume();
+        reject(
+          new PayloadTooLargeError(
+            effectiveLimit,
+            `Request body exceeds limit of ${effectiveLimit} bytes`,
+          ),
+        );
+        return;
+      }
+      if (firstChunk === null) {
+        firstChunk = buf;
+      } else if (chunks === null) {
+        chunks = [firstChunk, buf];
+      } else {
+        chunks.push(buf);
+      }
+    };
+
+    const onEnd = (): void => {
+      if (done) return;
+      done = true;
+      cleanup();
+      if (firstChunk === null) {
+        resolve('');
+      } else if (chunks === null) {
+        resolve(firstChunk.toString('utf8'));
+      } else {
+        resolve(Buffer.concat(chunks, totalBytes).toString('utf8'));
+      }
+    };
+
+    const onError = (err: Error): void => {
+      if (done) return;
+      done = true;
+      cleanup();
+      reject(err);
+    };
+
+    const onAborted = (): void => {
+      if (done) return;
+      done = true;
+      cleanup();
+      reject(new Error('Client aborted request'));
+    };
+
+    req.on('data', onData);
+    req.on('end', onEnd);
+    req.on('error', onError);
+    req.on('aborted', onAborted);
+  });
+}
+
+export class LazyNodeMeta {
+  public readonly runtime = 'node' as const;
+  public readonly rawUrl: string;
+  public readonly path: string;
+  public readonly method: string;
+  private readonly _host: string;
+  private readonly req: IncomingMessage;
+  private readonly res: ServerResponse;
+  private readonly maxBodyBytes?: number | undefined;
+  private _fastReq: FastNodeRequest | null = null;
+
+  public constructor(
+    host: string,
+    rawPath: string,
+    cleanPath: string,
+    method: string,
+    req: IncomingMessage,
+    res: ServerResponse,
+    maxBodyBytes?: number,
+  ) {
+    this._host = host;
+    this.rawUrl = rawPath;
+    this.path = cleanPath;
+    this.method = method;
+    this.req = req;
+    this.res = res;
+    this.maxBodyBytes = maxBodyBytes;
+  }
+
+  public get remoteAddress(): string | undefined {
+    return this.req.socket.remoteAddress;
+  }
+
+  public _getHeader(lowerName: string): string | null {
+    if (this._fastReq !== null) {
+      return this._fastReq._getHeader(lowerName);
+    }
+    const val = this.req.headers[lowerName];
+    if (val === undefined) {
+      return null;
+    }
+    return Array.isArray(val) ? val.join(', ') : val;
+  }
+
+  public _readBoundedText(maxBytes: number): Promise<string> {
+    if (this._fastReq !== null) {
+      return this._fastReq._readBoundedText(maxBytes);
+    }
+    if (this.method === 'GET' || this.method === 'HEAD') {
+      return Promise.resolve('');
+    }
+    return readNodeBodyBoundedText(this.req, this.maxBodyBytes, maxBytes);
+  }
+
+  public _createRequest(): Request {
+    if (this._fastReq === null) {
+      this._fastReq = new FastNodeRequest(
+        this._host,
+        this.rawUrl,
+        this.path,
+        this.method,
+        this.req,
+        this.res,
+        this.maxBodyBytes,
+      );
+    }
+    return this._fastReq as unknown as Request;
+  }
+
+  public cleanup(): void {
+    if (this._fastReq !== null) {
+      this._fastReq.cleanup();
+    }
+  }
+}
+
+interface FastNodeDispatchFetch extends FetchHandler {
+  _dispatchFastMeta?(meta: LazyNodeMeta): Promise<Response> | Response;
+}
+
 export class FastNodeRequest {
   public readonly runtime = 'node' as const;
   public readonly path: string;
@@ -348,83 +508,8 @@ export class FastNodeRequest {
         return t;
       });
     }
-    const effectiveLimit =
-      this.maxBodyBytes !== undefined && this.maxBodyBytes < maxBytes
-        ? this.maxBodyBytes
-        : maxBytes;
     this._bodyUsed = true;
-    const req = this.req;
-
-    return new Promise<string>((resolve, reject) => {
-      let firstChunk: Buffer | null = null;
-      let chunks: Buffer[] | null = null;
-      let totalBytes = 0;
-      let done = false;
-
-      const cleanup = (): void => {
-        req.off('data', onData);
-        req.off('end', onEnd);
-        req.off('error', onError);
-        req.off('aborted', onAborted);
-      };
-
-      const onData = (chunk: Buffer | string): void => {
-        if (done) return;
-        const buf = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk;
-        totalBytes += buf.byteLength;
-        if (totalBytes > effectiveLimit) {
-          done = true;
-          cleanup();
-          req.resume();
-          reject(
-            new PayloadTooLargeError(
-              effectiveLimit,
-              `Request body exceeds limit of ${effectiveLimit} bytes`,
-            ),
-          );
-          return;
-        }
-        if (firstChunk === null) {
-          firstChunk = buf;
-        } else if (chunks === null) {
-          chunks = [firstChunk, buf];
-        } else {
-          chunks.push(buf);
-        }
-      };
-
-      const onEnd = (): void => {
-        if (done) return;
-        done = true;
-        cleanup();
-        if (firstChunk === null) {
-          resolve('');
-        } else if (chunks === null) {
-          resolve(firstChunk.toString('utf8'));
-        } else {
-          resolve(Buffer.concat(chunks, totalBytes).toString('utf8'));
-        }
-      };
-
-      const onError = (err: Error): void => {
-        if (done) return;
-        done = true;
-        cleanup();
-        reject(err);
-      };
-
-      const onAborted = (): void => {
-        if (done) return;
-        done = true;
-        cleanup();
-        reject(new Error('Client aborted request'));
-      };
-
-      req.on('data', onData);
-      req.on('end', onEnd);
-      req.on('error', onError);
-      req.on('aborted', onAborted);
-    });
+    return readNodeBodyBoundedText(this.req, this.maxBodyBytes, maxBytes);
   }
 
   public async text(): Promise<string> {
@@ -501,6 +586,12 @@ function waitForDrain(res: ServerResponse): Promise<void> {
 const STATIC_JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
 const STATIC_TEXT_HEADERS = { 'content-type': 'text/plain; charset=utf-8' };
 const STATIC_HTML_HEADERS = { 'content-type': 'text/html; charset=utf-8' };
+const STATIC_INTERNAL_ERROR_BODY = JSON.stringify({
+  error: {
+    code: 'INTERNAL_ERROR',
+    message: 'Internal Server Error',
+  },
+});
 
 interface NodeHttp1ServerResponse extends ServerResponse {
   _contentLength?: number | null;
@@ -894,6 +985,36 @@ export class NodeAdapter implements HttpRuntimeAdapter {
       }
     }
 
+    const fastDispatch = (handler as FastNodeDispatchFetch)._dispatchFastMeta;
+    if (typeof fastDispatch === 'function') {
+      const meta = new LazyNodeMeta(
+        host,
+        rawPath,
+        cleanPath,
+        method,
+        req,
+        res,
+        maxBodyBytes,
+      );
+
+      try {
+        const resOrPromise = fastDispatch(meta);
+
+        if (resOrPromise instanceof FastResponse) {
+          writeFastResponseSync(req, res, resOrPromise, method);
+          meta.cleanup();
+          return;
+        }
+
+        this.inFlightCount += 1;
+        void this.completeAsyncIncoming(req, res, meta, resOrPromise, method);
+      } catch {
+        this.writeFallback500(res);
+        meta.cleanup();
+      }
+      return;
+    }
+
     const webRequest = new FastNodeRequest(
       host,
       rawPath,
@@ -929,14 +1050,7 @@ export class NodeAdapter implements HttpRuntimeAdapter {
       if (!res.headersSent) {
         res.statusCode = 500;
         res.setHeader('content-type', 'application/json; charset=utf-8');
-        res.end(
-          JSON.stringify({
-            error: {
-              code: 'INTERNAL_ERROR',
-              message: 'Internal Server Error',
-            },
-          }),
-        );
+        res.end(STATIC_INTERNAL_ERROR_BODY);
       } else {
         res.end();
       }
@@ -946,7 +1060,7 @@ export class NodeAdapter implements HttpRuntimeAdapter {
   private async completeAsyncIncoming(
     req: IncomingMessage,
     res: ServerResponse,
-    webRequest: FastNodeRequest,
+    cleanupTarget: { cleanup(): void },
     resOrPromise: Promise<Response> | Response,
     method: string,
   ): Promise<void> {
@@ -956,7 +1070,7 @@ export class NodeAdapter implements HttpRuntimeAdapter {
     } catch {
       this.writeFallback500(res);
     } finally {
-      webRequest.cleanup();
+      cleanupTarget.cleanup();
       this.inFlightCount -= 1;
       if (this.closing && this.inFlightCount === 0 && this.onDrained !== null) {
         this.onDrained();
@@ -1030,4 +1144,165 @@ export class NodeAdapter implements HttpRuntimeAdapter {
 
 export function createNodeAdapter(options?: NodeAdapterOptions): NodeAdapter {
   return new NodeAdapter(options);
+}
+
+export interface ToNodeHandlerOptions {
+  /**
+   * Whether to trust the `Host` header sent by the client. Defaults to false.
+   */
+  readonly trustHostHeader?: boolean;
+  /**
+   * Maximum allowed body size in bytes before rejecting early with 413 Payload Too Large.
+   */
+  readonly maxBodyBytes?: number;
+  /**
+   * Fallback host to use when `Host` header is absent or not trusted. Defaults to '127.0.0.1:80'.
+   */
+  readonly fallbackHost?: string;
+  /**
+   * Behavior when the Forge app returns 404 (or unhandled route):
+   * - 'send': Send the 404 response to ServerResponse (default for standalone http.createServer).
+   * - 'next': Call next() to allow subsequent Express/Connect/Vite middlewares to handle the request.
+   */
+  readonly onNotFound?: 'send' | 'next';
+  /**
+   * In Express, req.url may have the mount prefix stripped while req.originalUrl contains the full URL.
+   * If true, uses req.originalUrl ?? req.url. Defaults to false (uses req.url).
+   */
+  readonly useOriginalUrl?: boolean;
+}
+
+export type NodeHttpHandler = (
+  req: IncomingMessage,
+  res: ServerResponse,
+  next?: (err?: unknown) => void,
+) => Promise<void>;
+
+/**
+ * Converts a ForgeHttpApp or standard FetchHandler into a native Node.js HTTP request listener
+ * compatible with `http.createServer()`, Express, Connect, and Vite middlewares.
+ */
+export function toNodeHandler(
+  appOrHandler: FetchHandler | { readonly fetch: FetchHandler },
+  options: ToNodeHandlerOptions = {},
+): NodeHttpHandler {
+  const handler: FetchHandler =
+    typeof appOrHandler === 'function' ? appOrHandler : appOrHandler.fetch;
+  const trustHost = options.trustHostHeader ?? false;
+  const maxBodyBytes = options.maxBodyBytes;
+  const defaultHost = options.fallbackHost ?? '127.0.0.1:80';
+  const onNotFound = options.onNotFound ?? 'send';
+  const useOriginalUrl = options.useOriginalUrl ?? false;
+
+  return async (
+    req: IncomingMessage,
+    res: ServerResponse,
+    next?: (err?: unknown) => void,
+  ): Promise<void> => {
+    const rawMethod = req.method ?? 'GET';
+    const method =
+      rawMethod === 'GET' ||
+      rawMethod === 'POST' ||
+      rawMethod === 'PUT' ||
+      rawMethod === 'DELETE' ||
+      rawMethod === 'PATCH' ||
+      rawMethod === 'HEAD' ||
+      rawMethod === 'OPTIONS'
+        ? rawMethod
+        : rawMethod.toUpperCase();
+
+    const host = trustHost
+      ? sanitizeHost(req.headers.host, '127.0.0.1', 80, true)
+      : defaultHost;
+
+    const reqUrl =
+      (useOriginalUrl ? ((req as unknown as { originalUrl?: string }).originalUrl ?? req.url) : req.url) ?? '/';
+    const rawPath = reqUrl.charCodeAt(0) === 47 ? reqUrl : `/${reqUrl}`;
+    const qIdx = rawPath.indexOf('?');
+    const cleanPath = qIdx === -1 ? rawPath : rawPath.slice(0, qIdx);
+
+    // Fast-fail on oversized declared Content-Length at the adapter boundary
+    if (maxBodyBytes !== undefined) {
+      const contentLengthHeader = req.headers['content-length'];
+      if (contentLengthHeader !== undefined) {
+        const declared = Number(contentLengthHeader);
+        if (Number.isFinite(declared) && declared > maxBodyBytes) {
+          const body = JSON.stringify({
+            error: {
+              code: 'PAYLOAD_TOO_LARGE',
+              message: `Request body exceeds limit of ${maxBodyBytes} bytes`,
+            },
+          });
+          res.statusCode = 413;
+          res.setHeader('content-type', 'application/json; charset=utf-8');
+          res.setHeader('connection', 'close');
+          res.end(body);
+          req.resume();
+          return;
+        }
+      }
+    }
+
+    const fastDispatch = (handler as FastNodeDispatchFetch)._dispatchFastMeta;
+    const lazyTarget =
+      typeof fastDispatch === 'function'
+        ? new LazyNodeMeta(host, rawPath, cleanPath, method, req, res, maxBodyBytes)
+        : new FastNodeRequest(host, rawPath, cleanPath, method, req, res, maxBodyBytes);
+
+    try {
+      const resOrPromise =
+        typeof fastDispatch === 'function'
+          ? fastDispatch(lazyTarget as LazyNodeMeta)
+          : handler(lazyTarget as unknown as Request, lazyTarget as FastNodeRequest);
+
+      const webResponse = resOrPromise instanceof Promise ? await resOrPromise : resOrPromise;
+
+      if (onNotFound === 'next' && webResponse.status === 404 && typeof next === 'function') {
+        if (webResponse.body !== null) {
+          try {
+            await webResponse.body.cancel();
+          } catch {
+            // Ignore cancellation errors
+          }
+        }
+        lazyTarget.cleanup();
+        next();
+        return;
+      }
+
+      await writeWebResponse(req, res, webResponse, method);
+    } catch (err: unknown) {
+      lazyTarget.cleanup();
+      if (typeof next === 'function') {
+        next(err);
+      } else {
+        if (!res.destroyed && !res.writableEnded) {
+          if (!res.headersSent) {
+            res.statusCode = 500;
+            res.setHeader('content-type', 'application/json; charset=utf-8');
+            res.end(STATIC_INTERNAL_ERROR_BODY);
+          } else {
+            res.end();
+          }
+        }
+      }
+    } finally {
+      lazyTarget.cleanup();
+    }
+  };
+}
+
+/**
+ * Creates an Express / Connect / Vite compatible middleware from a ForgeHttpApp or FetchHandler.
+ * Automatically delegates to `next()` on 404 (unmatched routes) and calls `next(err)` on unhandled exceptions.
+ */
+export function createNodeMiddleware(
+  appOrHandler: FetchHandler | { readonly fetch: FetchHandler },
+  options: ToNodeHandlerOptions = {},
+): (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => Promise<void> {
+  const handler = toNodeHandler(appOrHandler, {
+    onNotFound: 'next',
+    ...options,
+  });
+  return (req, res, next) => handler(req, res, next);
 }

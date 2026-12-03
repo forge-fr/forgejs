@@ -1,0 +1,63 @@
+{
+  "name": "@forge-fr/ai",
+  "version": "1.0.0",
+  "description": "Edge-native AI streaming protocol primitives for ForgeJS: SSE, Data Stream, and OpenAI-compatible responses, zero-dep OpenAI/Gemini/Anthropic SSE parsers, structured JSON extraction, and server-side tool-calling loops.",
+  "type": "module",
+  "sideEffects": false,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "keywords": [
+    "forgejs",
+    "ai",
+    "streaming",
+    "sse",
+    "llm",
+    "gemini",
+    "openai",
+    "anthropic",
+    "tool-calling",
+    "structured-output",
+    "edge",
+    "typescript"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@forge-fr/core": "^1.0.0",
+    "@forge-fr/http": "^1.0.0"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "rm -rf dist tsconfig.tsbuildinfo"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/forge-fr/forgejs.git",
+    "directory": "packages/ai"
+  },
+  "homepage": "https://github.com/forge-fr/forgejs#readme",
+  "bugs": {
+    "url": "https://github.com/forge-fr/forgejs/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

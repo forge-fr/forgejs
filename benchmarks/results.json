@@ -1,6 +1,6 @@
 {
   "node": {
-    "generatedAt": "2026-11-27T00:10:09.827Z",
+    "generatedAt": "2026-11-29T11:52:46.466Z",
     "metadata": {
       "runtime": "node",
       "runtimeVersion": "v22.23.5",
@@ -9,10 +9,14 @@
       "cpuCores": 2,
       "totalMemoryMb": 4096,
       "versions": {
-        "forgejs": "0.1.0",
+        "forgejs": "1.0.0",
         "hono": "^4.13.22",
         "honoNodeServer": "^2.1.11",
         "fastify": "^5.12.8",
+        "elysia": "^1.4.32",
+        "nestjs": "^12.6.3",
+        "nestjsFastify": "^12.6.3",
+        "express": "^4.21.2",
         "tinybench": "^6.2.5",
         "zod": "^4.6.7"
       }
@@ -21,119 +25,191 @@
       "routerAndStatic": [
         {
           "name": "ForgeJS Radix Router (static + dynamic + 404 match)",
-          "opsPerSec": 586190,
-          "meanMs": 0.0018,
+          "opsPerSec": 579219,
+          "meanMs": 0.0019,
           "p75Ms": 0.0017,
-          "p99Ms": 0.0023,
-          "samples": 277692
+          "p99Ms": 0.0029,
+          "samples": 265469
         },
         {
           "name": "ForgeJS In-Process Static JSON (app.fetch)",
-          "opsPerSec": 317446,
-          "meanMs": 0.0034,
-          "p75Ms": 0.0032,
-          "p99Ms": 0.0051,
-          "samples": 147632
+          "opsPerSec": 306148,
+          "meanMs": 0.0035,
+          "p75Ms": 0.0033,
+          "p99Ms": 0.006,
+          "samples": 143721
         },
         {
           "name": "Hono In-Process Static JSON (app.fetch)",
-          "opsPerSec": 131194,
-          "meanMs": 0.0081,
+          "opsPerSec": 130076,
+          "meanMs": 0.0086,
           "p75Ms": 0.0077,
-          "p99Ms": 0.0151,
-          "samples": 62085
+          "p99Ms": 0.0202,
+          "samples": 58171
         },
         {
           "name": "Fastify In-Process Static JSON (app.inject)",
-          "opsPerSec": 15197,
-          "meanMs": 0.1001,
-          "p75Ms": 0.0837,
-          "p99Ms": 0.2246,
-          "samples": 4996
+          "opsPerSec": 25455,
+          "meanMs": 0.0572,
+          "p75Ms": 0.049,
+          "p99Ms": 0.1133,
+          "samples": 8742
+        },
+        {
+          "name": "Elysia In-Process Static JSON (app.handle)",
+          "opsPerSec": 140463,
+          "meanMs": 0.0075,
+          "p75Ms": 0.0071,
+          "p99Ms": 0.0155,
+          "samples": 66346
+        },
+        {
+          "name": "NestJS (Fastify) In-Process Static JSON (inject)",
+          "opsPerSec": 18413,
+          "meanMs": 0.0767,
+          "p75Ms": 0.0679,
+          "p99Ms": 0.1797,
+          "samples": 6517
+        },
+        {
+          "name": "Express In-Process Static JSON (inject)",
+          "opsPerSec": 6852,
+          "meanMs": 0.1819,
+          "p75Ms": 0.1648,
+          "p99Ms": 0.3728,
+          "samples": 2764
         }
       ],
       "middlewareAndValidation": [
         {
           "name": "ForgeJS 5-Middleware Chain (/mw/ping)",
-          "opsPerSec": 254577,
+          "opsPerSec": 247782,
           "meanMs": 0.0043,
-          "p75Ms": 0.004,
-          "p99Ms": 0.0066,
-          "samples": 116240
+          "p75Ms": 0.0041,
+          "p99Ms": 0.0062,
+          "samples": 117248
         },
         {
           "name": "Hono 5-Middleware Chain (/mw/ping)",
-          "opsPerSec": 97585,
-          "meanMs": 0.0111,
+          "opsPerSec": 97269,
+          "meanMs": 0.0117,
           "p75Ms": 0.0104,
-          "p99Ms": 0.0245,
-          "samples": 45213
+          "p99Ms": 0.0212,
+          "samples": 42743
         },
         {
           "name": "Fastify 5-Hook Chain (/mw/ping)",
-          "opsPerSec": 22392,
-          "meanMs": 0.0632,
-          "p75Ms": 0.0534,
-          "p99Ms": 0.1369,
-          "samples": 7908
+          "opsPerSec": 24425,
+          "meanMs": 0.0615,
+          "p75Ms": 0.0508,
+          "p99Ms": 0.1409,
+          "samples": 8127
+        },
+        {
+          "name": "Elysia 5-Hook Chain (/mw/ping)",
+          "opsPerSec": 119704,
+          "meanMs": 0.0097,
+          "p75Ms": 0.0084,
+          "p99Ms": 0.0208,
+          "samples": 51813
+        },
+        {
+          "name": "NestJS (Fastify) 5-Middleware Chain (/mw/ping)",
+          "opsPerSec": 14187,
+          "meanMs": 0.1003,
+          "p75Ms": 0.0853,
+          "p99Ms": 0.2035,
+          "samples": 4985
+        },
+        {
+          "name": "Express 5-Middleware Chain (/mw/ping)",
+          "opsPerSec": 8042,
+          "meanMs": 0.1556,
+          "p75Ms": 0.1358,
+          "p99Ms": 0.28,
+          "samples": 3257
         },
         {
           "name": "ForgeJS Zod Validated POST (/items)",
-          "opsPerSec": 53646,
-          "meanMs": 0.0214,
-          "p75Ms": 0.0186,
-          "p99Ms": 0.064,
-          "samples": 23345
+          "opsPerSec": 49161,
+          "meanMs": 0.0238,
+          "p75Ms": 0.0222,
+          "p99Ms": 0.0633,
+          "samples": 21011
         },
         {
           "name": "Hono Zod Validated POST (/items)",
-          "opsPerSec": 43419,
-          "meanMs": 0.0251,
-          "p75Ms": 0.023,
-          "p99Ms": 0.0656,
-          "samples": 19915
+          "opsPerSec": 42701,
+          "meanMs": 0.0271,
+          "p75Ms": 0.0234,
+          "p99Ms": 0.0623,
+          "samples": 18454
         },
         {
           "name": "Fastify Zod Validated POST (/items)",
-          "opsPerSec": 11868,
-          "meanMs": 0.116,
-          "p75Ms": 0.104,
-          "p99Ms": 0.2813,
-          "samples": 4310
+          "opsPerSec": 13569,
+          "meanMs": 0.1102,
+          "p75Ms": 0.089,
+          "p99Ms": 0.2196,
+          "samples": 4603
+        },
+        {
+          "name": "Elysia Zod Validated POST (/items)",
+          "opsPerSec": 43313,
+          "meanMs": 0.0265,
+          "p75Ms": 0.023,
+          "p99Ms": 0.0694,
+          "samples": 18863
+        },
+        {
+          "name": "NestJS (Fastify) Zod Validated POST (/items)",
+          "opsPerSec": 10675,
+          "meanMs": 0.1246,
+          "p75Ms": 0.1135,
+          "p99Ms": 0.2356,
+          "samples": 4013
+        },
+        {
+          "name": "Express Zod Validated POST (/items)",
+          "opsPerSec": 4212,
+          "meanMs": 0.2805,
+          "p75Ms": 0.2477,
+          "p99Ms": 0.4298,
+          "samples": 1813
         }
       ],
       "diAndKernel": [
         {
           "name": "DI Singleton Resolve",
-          "opsPerSec": 7534415,
+          "opsPerSec": 7571791,
           "meanMs": 0.0002,
           "p75Ms": 0.0001,
           "p99Ms": 0.0003,
-          "samples": 3171719
+          "samples": 2809910
         },
         {
           "name": "DI Transient Resolve",
-          "opsPerSec": 3749618,
-          "meanMs": 0.0003,
-          "p75Ms": 0.0003,
-          "p99Ms": 0.0007,
-          "samples": 1573549
+          "opsPerSec": 3515794,
+          "meanMs": 0.0004,
+          "p75Ms": 0.0004,
+          "p99Ms": 0.0008,
+          "samples": 1251640
         },
         {
           "name": "DI Request Scope Create + Resolve + Dispose",
-          "opsPerSec": 1188899,
-          "meanMs": 0.001,
+          "opsPerSec": 1188860,
+          "meanMs": 0.0011,
           "p75Ms": 0.0009,
           "p99Ms": 0.0016,
-          "samples": 521449
+          "samples": 461631
         },
         {
           "name": "5-Module Kernel Boot + Shutdown",
-          "opsPerSec": 34053,
-          "meanMs": 0.0322,
-          "p75Ms": 0.0298,
-          "p99Ms": 0.0911,
-          "samples": 15531
+          "opsPerSec": 34855,
+          "meanMs": 0.0342,
+          "p75Ms": 0.0286,
+          "p99Ms": 0.0759,
+          "samples": 14628
         }
       ]
     },
@@ -144,38 +220,74 @@
           "forgejs": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1202.37,
-            "totalRequests": 4650,
+            "durationMs": 1202.43,
+            "totalRequests": 4614,
             "failedRequests": 0,
-            "rps": 3867.36,
-            "meanMs": 6.18,
-            "p50Ms": 5.65,
-            "p95Ms": 10.19,
-            "p99Ms": 13.74
+            "rps": 3837.23,
+            "meanMs": 6.23,
+            "p50Ms": 5.44,
+            "p95Ms": 14.82,
+            "p99Ms": 16.96
           },
           "hono": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1203.55,
-            "totalRequests": 4483,
+            "durationMs": 1202.51,
+            "totalRequests": 4720,
             "failedRequests": 0,
-            "rps": 3724.83,
-            "meanMs": 6.42,
-            "p50Ms": 5.78,
-            "p95Ms": 10.72,
-            "p99Ms": 12.62
+            "rps": 3925.11,
+            "meanMs": 6.09,
+            "p50Ms": 5.43,
+            "p95Ms": 11.63,
+            "p99Ms": 16.53
           },
           "fastify": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1202.34,
-            "totalRequests": 4647,
+            "durationMs": 1202.33,
+            "totalRequests": 4654,
             "failedRequests": 0,
-            "rps": 3864.97,
-            "meanMs": 6.19,
-            "p50Ms": 5.61,
-            "p95Ms": 10.78,
-            "p99Ms": 18.68
+            "rps": 3870.83,
+            "meanMs": 6.18,
+            "p50Ms": 5.6,
+            "p95Ms": 12.73,
+            "p99Ms": 16.19
+          },
+          "elysia": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1201.91,
+            "totalRequests": 4840,
+            "failedRequests": 0,
+            "rps": 4026.93,
+            "meanMs": 5.94,
+            "p50Ms": 5.26,
+            "p95Ms": 11.32,
+            "p99Ms": 16.4
+          },
+          "nestjs": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1202.46,
+            "totalRequests": 4103,
+            "failedRequests": 0,
+            "rps": 3412.18,
+            "meanMs": 7.01,
+            "p50Ms": 6.27,
+            "p95Ms": 14.96,
+            "p99Ms": 16.75
+          },
+          "express": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1203.65,
+            "totalRequests": 2608,
+            "failedRequests": 0,
+            "rps": 2166.74,
+            "meanMs": 11.05,
+            "p50Ms": 9.76,
+            "p95Ms": 21.39,
+            "p99Ms": 23.96
           }
         }
       },
@@ -185,38 +297,74 @@
           "forgejs": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1202.45,
-            "totalRequests": 4662,
+            "durationMs": 1202.01,
+            "totalRequests": 4574,
             "failedRequests": 0,
-            "rps": 3877.08,
-            "meanMs": 6.17,
-            "p50Ms": 5.75,
-            "p95Ms": 10.27,
-            "p99Ms": 11.39
+            "rps": 3805.28,
+            "meanMs": 6.28,
+            "p50Ms": 5.67,
+            "p95Ms": 8.65,
+            "p99Ms": 18.1
           },
           "hono": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1207.39,
-            "totalRequests": 4445,
+            "durationMs": 1209.71,
+            "totalRequests": 4582,
             "failedRequests": 0,
-            "rps": 3681.48,
-            "meanMs": 6.49,
-            "p50Ms": 5.95,
-            "p95Ms": 10.68,
-            "p99Ms": 14.77
+            "rps": 3787.69,
+            "meanMs": 6.31,
+            "p50Ms": 6.04,
+            "p95Ms": 8.53,
+            "p99Ms": 13.4
           },
           "fastify": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1203.06,
-            "totalRequests": 4604,
+            "durationMs": 1201.44,
+            "totalRequests": 4968,
             "failedRequests": 0,
-            "rps": 3826.9,
-            "meanMs": 6.25,
-            "p50Ms": 5.69,
-            "p95Ms": 10.15,
-            "p99Ms": 14.83
+            "rps": 4135.02,
+            "meanMs": 5.78,
+            "p50Ms": 5.37,
+            "p95Ms": 7.71,
+            "p99Ms": 13.5
+          },
+          "elysia": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1201.81,
+            "totalRequests": 4805,
+            "failedRequests": 0,
+            "rps": 3998.15,
+            "meanMs": 5.98,
+            "p50Ms": 5.63,
+            "p95Ms": 7.64,
+            "p99Ms": 11.56
+          },
+          "nestjs": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1202.21,
+            "totalRequests": 4305,
+            "failedRequests": 0,
+            "rps": 3580.91,
+            "meanMs": 6.68,
+            "p50Ms": 6.37,
+            "p95Ms": 8.27,
+            "p99Ms": 13.67
+          },
+          "express": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1203.68,
+            "totalRequests": 2734,
+            "failedRequests": 0,
+            "rps": 2271.36,
+            "meanMs": 10.54,
+            "p50Ms": 10.26,
+            "p95Ms": 12.98,
+            "p99Ms": 15.41
           }
         }
       },
@@ -226,38 +374,74 @@
           "forgejs": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1202.41,
-            "totalRequests": 4783,
+            "durationMs": 1202.57,
+            "totalRequests": 5563,
             "failedRequests": 0,
-            "rps": 3977.83,
-            "meanMs": 6.01,
-            "p50Ms": 5.62,
-            "p95Ms": 10.46,
-            "p99Ms": 11.62
+            "rps": 4625.94,
+            "meanMs": 5.17,
+            "p50Ms": 4.94,
+            "p95Ms": 6.56,
+            "p99Ms": 10.2
           },
           "hono": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1202.14,
-            "totalRequests": 4515,
+            "durationMs": 1201.48,
+            "totalRequests": 5100,
             "failedRequests": 0,
-            "rps": 3755.81,
-            "meanMs": 6.37,
-            "p50Ms": 5.83,
-            "p95Ms": 10,
-            "p99Ms": 13.9
+            "rps": 4244.77,
+            "meanMs": 5.64,
+            "p50Ms": 5.44,
+            "p95Ms": 7.15,
+            "p99Ms": 9.19
           },
           "fastify": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1201.55,
-            "totalRequests": 4684,
+            "durationMs": 1201.19,
+            "totalRequests": 5498,
             "failedRequests": 0,
-            "rps": 3898.31,
-            "meanMs": 6.13,
-            "p50Ms": 5.66,
-            "p95Ms": 10.19,
-            "p99Ms": 12.8
+            "rps": 4577.14,
+            "meanMs": 5.23,
+            "p50Ms": 5.03,
+            "p95Ms": 6.43,
+            "p99Ms": 7.32
+          },
+          "elysia": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1202.21,
+            "totalRequests": 5396,
+            "failedRequests": 0,
+            "rps": 4488.38,
+            "meanMs": 5.33,
+            "p50Ms": 5.11,
+            "p95Ms": 6.75,
+            "p99Ms": 7.63
+          },
+          "nestjs": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1202.66,
+            "totalRequests": 4272,
+            "failedRequests": 0,
+            "rps": 3552.14,
+            "meanMs": 6.73,
+            "p50Ms": 6.48,
+            "p95Ms": 8.88,
+            "p99Ms": 10.38
+          },
+          "express": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1205.8,
+            "totalRequests": 2709,
+            "failedRequests": 0,
+            "rps": 2246.65,
+            "meanMs": 10.65,
+            "p50Ms": 10.19,
+            "p95Ms": 13.56,
+            "p99Ms": 16.51
           }
         }
       },
@@ -267,38 +451,74 @@
           "forgejs": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1202.68,
-            "totalRequests": 4013,
+            "durationMs": 1203.55,
+            "totalRequests": 4350,
             "failedRequests": 0,
-            "rps": 3336.7,
-            "meanMs": 7.17,
-            "p50Ms": 6.66,
-            "p95Ms": 10.27,
-            "p99Ms": 13.46
+            "rps": 3614.32,
+            "meanMs": 6.62,
+            "p50Ms": 6.43,
+            "p95Ms": 7.92,
+            "p99Ms": 11.91
           },
           "hono": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1202.33,
-            "totalRequests": 3682,
+            "durationMs": 1201.31,
+            "totalRequests": 4310,
             "failedRequests": 0,
-            "rps": 3062.38,
-            "meanMs": 7.81,
-            "p50Ms": 7.19,
-            "p95Ms": 12.65,
-            "p99Ms": 17.49
+            "rps": 3587.74,
+            "meanMs": 6.67,
+            "p50Ms": 6.43,
+            "p95Ms": 8.4,
+            "p99Ms": 18.12
           },
           "fastify": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1202.08,
-            "totalRequests": 4130,
+            "durationMs": 1202.4,
+            "totalRequests": 4415,
             "failedRequests": 0,
-            "rps": 3435.71,
-            "meanMs": 6.96,
-            "p50Ms": 6.49,
-            "p95Ms": 10.58,
-            "p99Ms": 13.71
+            "rps": 3671.84,
+            "meanMs": 6.51,
+            "p50Ms": 6.35,
+            "p95Ms": 8.04,
+            "p99Ms": 9.96
+          },
+          "elysia": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1204.96,
+            "totalRequests": 2697,
+            "failedRequests": 0,
+            "rps": 2238.24,
+            "meanMs": 10.68,
+            "p50Ms": 10.5,
+            "p95Ms": 12.86,
+            "p99Ms": 17.36
+          },
+          "nestjs": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1203.36,
+            "totalRequests": 3871,
+            "failedRequests": 0,
+            "rps": 3216.83,
+            "meanMs": 7.44,
+            "p50Ms": 7.08,
+            "p95Ms": 8.67,
+            "p99Ms": 18.45
+          },
+          "express": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1214.11,
+            "totalRequests": 2384,
+            "failedRequests": 0,
+            "rps": 1963.57,
+            "meanMs": 12.19,
+            "p50Ms": 11.56,
+            "p95Ms": 14.83,
+            "p99Ms": 22.91
           }
         }
       }
@@ -306,56 +526,104 @@
     "probes": {
       "forgejs": {
         "coldStartRunsMs": [
-          59.25,
-          52.69,
-          61.01,
-          62.6,
-          66.19
+          194.31,
+          189.7,
+          204.86,
+          186.46,
+          191.45
         ],
-        "coldStartMedianMs": 61.01,
-        "coldStartMinMs": 52.69,
-        "coldStartMaxMs": 66.19,
-        "idleRssMb": 159.68,
-        "idleHeapUsedMb": 13.33,
-        "loadedRssMb": 162.95,
-        "loadedHeapUsedMb": 19.33
+        "coldStartMedianMs": 191.45,
+        "coldStartMinMs": 186.46,
+        "coldStartMaxMs": 204.86,
+        "idleRssMb": 141.66,
+        "idleHeapUsedMb": 12.69,
+        "loadedRssMb": 154.81,
+        "loadedHeapUsedMb": 14.18
       },
       "hono": {
         "coldStartRunsMs": [
-          61.44,
-          62.25,
-          51.67,
-          61.95,
-          51.91
+          180.85,
+          187,
+          180.07,
+          174.94,
+          185.37
         ],
-        "coldStartMedianMs": 61.44,
-        "coldStartMinMs": 51.67,
-        "coldStartMaxMs": 62.25,
-        "idleRssMb": 159.5,
-        "idleHeapUsedMb": 13.41,
-        "loadedRssMb": 162.9,
-        "loadedHeapUsedMb": 15.54
+        "coldStartMedianMs": 180.85,
+        "coldStartMinMs": 174.94,
+        "coldStartMaxMs": 187,
+        "idleRssMb": 141.19,
+        "idleHeapUsedMb": 13,
+        "loadedRssMb": 156.58,
+        "loadedHeapUsedMb": 12.99
       },
       "fastify": {
         "coldStartRunsMs": [
-          160.49,
-          163.92,
-          154.82,
-          168.37,
-          169.53
+          439.98,
+          364.99,
+          378.14,
+          356.8,
+          390.41
         ],
-        "coldStartMedianMs": 163.92,
-        "coldStartMinMs": 154.82,
-        "coldStartMaxMs": 169.53,
-        "idleRssMb": 154.89,
-        "idleHeapUsedMb": 15.34,
-        "loadedRssMb": 157.69,
-        "loadedHeapUsedMb": 22.9
+        "coldStartMedianMs": 378.14,
+        "coldStartMinMs": 356.8,
+        "coldStartMaxMs": 439.98,
+        "idleRssMb": 152.56,
+        "idleHeapUsedMb": 16.23,
+        "loadedRssMb": 157.73,
+        "loadedHeapUsedMb": 18.62
+      },
+      "elysia": {
+        "coldStartRunsMs": [
+          366.61,
+          374.43,
+          379.03,
+          416.47,
+          360.33
+        ],
+        "coldStartMedianMs": 374.43,
+        "coldStartMinMs": 360.33,
+        "coldStartMaxMs": 416.47,
+        "idleRssMb": 160.8,
+        "idleHeapUsedMb": 13.81,
+        "loadedRssMb": 164.33,
+        "loadedHeapUsedMb": 21.19
+      },
+      "nestjs": {
+        "coldStartRunsMs": [
+          900.78,
+          887.7,
+          953,
+          882.54,
+          972.63
+        ],
+        "coldStartMedianMs": 900.78,
+        "coldStartMinMs": 882.54,
+        "coldStartMaxMs": 972.63,
+        "idleRssMb": 176,
+        "idleHeapUsedMb": 26.09,
+        "loadedRssMb": 195.81,
+        "loadedHeapUsedMb": 33.33
+      },
+      "express": {
+        "coldStartRunsMs": [
+          261.41,
+          263.99,
+          250.23,
+          247.93,
+          267.3
+        ],
+        "coldStartMedianMs": 261.41,
+        "coldStartMinMs": 247.93,
+        "coldStartMaxMs": 267.3,
+        "idleRssMb": 147.02,
+        "idleHeapUsedMb": 14.13,
+        "loadedRssMb": 182.36,
+        "loadedHeapUsedMb": 28.43
       }
     }
   },
   "bun": {
-    "generatedAt": "2026-11-27T00:12:48.979Z",
+    "generatedAt": "2026-11-29T13:03:36.872Z",
     "metadata": {
       "runtime": "bun",
       "runtimeVersion": "1.4.4",
@@ -364,10 +632,14 @@
       "cpuCores": 2,
       "totalMemoryMb": 4096,
       "versions": {
-        "forgejs": "0.1.0",
+        "forgejs": "1.0.0",
         "hono": "^4.13.22",
         "honoNodeServer": "^2.1.11",
         "fastify": "^5.12.8",
+        "elysia": "^1.4.32",
+        "nestjs": "^12.6.3",
+        "nestjsFastify": "^12.6.3",
+        "express": "^4.21.2",
         "tinybench": "^6.2.5",
         "zod": "^4.6.7"
       }
@@ -376,119 +648,191 @@
       "routerAndStatic": [
         {
           "name": "ForgeJS Radix Router (static + dynamic + 404 match)",
-          "opsPerSec": 651594,
-          "meanMs": 0.0018,
-          "p75Ms": 0.0015,
-          "p99Ms": 0.0078,
-          "samples": 274008
+          "opsPerSec": 613412,
+          "meanMs": 0.0023,
+          "p75Ms": 0.0016,
+          "p99Ms": 0.016,
+          "samples": 216491
         },
         {
           "name": "ForgeJS In-Process Static JSON (app.fetch)",
-          "opsPerSec": 721724,
-          "meanMs": 0.0018,
-          "p75Ms": 0.0014,
-          "p99Ms": 0.0166,
-          "samples": 271910
+          "opsPerSec": 759025,
+          "meanMs": 0.002,
+          "p75Ms": 0.0015,
+          "p99Ms": 0.0208,
+          "samples": 248485
         },
         {
           "name": "Hono In-Process Static JSON (app.fetch)",
-          "opsPerSec": 525907,
-          "meanMs": 0.0024,
-          "p75Ms": 0.002,
-          "p99Ms": 0.0162,
-          "samples": 209312
+          "opsPerSec": 475506,
+          "meanMs": 0.0029,
+          "p75Ms": 0.0023,
+          "p99Ms": 0.021,
+          "samples": 171612
         },
         {
           "name": "Fastify In-Process Static JSON (app.inject)",
-          "opsPerSec": 44613,
-          "meanMs": 0.0393,
-          "p75Ms": 0.0295,
-          "p99Ms": 0.1195,
-          "samples": 12729
+          "opsPerSec": 34544,
+          "meanMs": 0.0487,
+          "p75Ms": 0.0387,
+          "p99Ms": 0.3048,
+          "samples": 10263
+        },
+        {
+          "name": "Elysia In-Process Static JSON (app.handle)",
+          "opsPerSec": 900146,
+          "meanMs": 0.0019,
+          "p75Ms": 0.0012,
+          "p99Ms": 0.0213,
+          "samples": 264562
+        },
+        {
+          "name": "NestJS (Fastify) In-Process Static JSON (inject)",
+          "opsPerSec": 27131,
+          "meanMs": 0.0516,
+          "p75Ms": 0.0473,
+          "p99Ms": 0.1908,
+          "samples": 9690
+        },
+        {
+          "name": "Express In-Process Static JSON (inject)",
+          "opsPerSec": 23635,
+          "meanMs": 0.0826,
+          "p75Ms": 0.0573,
+          "p99Ms": 1.0482,
+          "samples": 6051
         }
       ],
       "middlewareAndValidation": [
         {
           "name": "ForgeJS 5-Middleware Chain (/mw/ping)",
-          "opsPerSec": 446581,
-          "meanMs": 0.0033,
-          "p75Ms": 0.0025,
-          "p99Ms": 0.0245,
-          "samples": 153233
+          "opsPerSec": 417336,
+          "meanMs": 0.0039,
+          "p75Ms": 0.0028,
+          "p99Ms": 0.0301,
+          "samples": 126869
         },
         {
           "name": "Hono 5-Middleware Chain (/mw/ping)",
-          "opsPerSec": 205246,
-          "meanMs": 0.0058,
-          "p75Ms": 0.0054,
-          "p99Ms": 0.0311,
-          "samples": 86795
+          "opsPerSec": 195052,
+          "meanMs": 0.0068,
+          "p75Ms": 0.0057,
+          "p99Ms": 0.0386,
+          "samples": 74057
         },
         {
           "name": "Fastify 5-Hook Chain (/mw/ping)",
-          "opsPerSec": 47400,
-          "meanMs": 0.027,
-          "p75Ms": 0.0255,
-          "p99Ms": 0.0825,
-          "samples": 18549
+          "opsPerSec": 37219,
+          "meanMs": 0.0367,
+          "p75Ms": 0.0333,
+          "p99Ms": 0.135,
+          "samples": 13628
+        },
+        {
+          "name": "Elysia 5-Hook Chain (/mw/ping)",
+          "opsPerSec": 623294,
+          "meanMs": 0.0034,
+          "p75Ms": 0.0018,
+          "p99Ms": 0.0256,
+          "samples": 148245
+        },
+        {
+          "name": "NestJS (Fastify) 5-Middleware Chain (/mw/ping)",
+          "opsPerSec": 23866,
+          "meanMs": 0.0611,
+          "p75Ms": 0.0487,
+          "p99Ms": 0.263,
+          "samples": 8177
+        },
+        {
+          "name": "Express 5-Middleware Chain (/mw/ping)",
+          "opsPerSec": 24576,
+          "meanMs": 0.0539,
+          "p75Ms": 0.0452,
+          "p99Ms": 0.1833,
+          "samples": 9285
         },
         {
           "name": "ForgeJS Zod Validated POST (/items)",
-          "opsPerSec": 244320,
-          "meanMs": 0.0058,
-          "p75Ms": 0.0044,
-          "p99Ms": 0.0306,
-          "samples": 86741
+          "opsPerSec": 80480,
+          "meanMs": 0.0191,
+          "p75Ms": 0.0141,
+          "p99Ms": 0.0744,
+          "samples": 26243
         },
         {
           "name": "Hono Zod Validated POST (/items)",
-          "opsPerSec": 214530,
-          "meanMs": 0.0055,
-          "p75Ms": 0.005,
-          "p99Ms": 0.0341,
-          "samples": 90446
+          "opsPerSec": 204867,
+          "meanMs": 0.0066,
+          "p75Ms": 0.0053,
+          "p99Ms": 0.0378,
+          "samples": 75649
         },
         {
           "name": "Fastify Zod Validated POST (/items)",
-          "opsPerSec": 30506,
-          "meanMs": 0.0435,
-          "p75Ms": 0.0355,
-          "p99Ms": 0.1883,
-          "samples": 11484
+          "opsPerSec": 20783,
+          "meanMs": 0.0665,
+          "p75Ms": 0.0572,
+          "p99Ms": 0.1936,
+          "samples": 7515
+        },
+        {
+          "name": "Elysia Zod Validated POST (/items)",
+          "opsPerSec": 179456,
+          "meanMs": 0.0088,
+          "p75Ms": 0.0062,
+          "p99Ms": 0.0529,
+          "samples": 56666
+        },
+        {
+          "name": "NestJS (Fastify) Zod Validated POST (/items)",
+          "opsPerSec": 14759,
+          "meanMs": 0.0969,
+          "p75Ms": 0.0789,
+          "p99Ms": 0.4036,
+          "samples": 5161
+        },
+        {
+          "name": "Express Zod Validated POST (/items)",
+          "opsPerSec": 12457,
+          "meanMs": 0.1113,
+          "p75Ms": 0.0996,
+          "p99Ms": 0.4041,
+          "samples": 4629
         }
       ],
       "diAndKernel": [
         {
           "name": "DI Singleton Resolve",
-          "opsPerSec": 6250984,
+          "opsPerSec": 6239066,
           "meanMs": 0.0002,
           "p75Ms": 0.0002,
           "p99Ms": 0.0015,
-          "samples": 2272500
+          "samples": 2293680
         },
         {
           "name": "DI Transient Resolve",
-          "opsPerSec": 3799900,
+          "opsPerSec": 3807808,
           "meanMs": 0.0004,
           "p75Ms": 0.0003,
           "p99Ms": 0.0022,
-          "samples": 1387237
+          "samples": 1306249
         },
         {
           "name": "DI Request Scope Create + Resolve + Dispose",
-          "opsPerSec": 1351234,
-          "meanMs": 0.001,
+          "opsPerSec": 1294504,
+          "meanMs": 0.0011,
           "p75Ms": 0.0009,
-          "p99Ms": 0.0036,
-          "samples": 503583
+          "p99Ms": 0.0043,
+          "samples": 450696
         },
         {
           "name": "5-Module Kernel Boot + Shutdown",
-          "opsPerSec": 37340,
-          "meanMs": 0.0292,
-          "p75Ms": 0.0286,
-          "p99Ms": 0.0837,
-          "samples": 17136
+          "opsPerSec": 33362,
+          "meanMs": 0.0343,
+          "p75Ms": 0.033,
+          "p99Ms": 0.1142,
+          "samples": 14573
         }
       ]
     },
@@ -499,38 +843,74 @@
           "forgejs": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1200.87,
-            "totalRequests": 8737,
+            "durationMs": 1201.22,
+            "totalRequests": 7144,
             "failedRequests": 0,
-            "rps": 7275.57,
-            "meanMs": 3.29,
-            "p50Ms": 2.97,
-            "p95Ms": 6.54,
-            "p99Ms": 10.93
+            "rps": 5947.27,
+            "meanMs": 4.02,
+            "p50Ms": 3.45,
+            "p95Ms": 7.96,
+            "p99Ms": 16.4
           },
           "hono": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1200.88,
-            "totalRequests": 9091,
+            "durationMs": 1201.04,
+            "totalRequests": 7556,
             "failedRequests": 0,
-            "rps": 7570.29,
-            "meanMs": 3.16,
-            "p50Ms": 2.77,
-            "p95Ms": 6.26,
-            "p99Ms": 11.7
+            "rps": 6291.22,
+            "meanMs": 3.8,
+            "p50Ms": 3.36,
+            "p95Ms": 6.63,
+            "p99Ms": 11.67
           },
           "fastify": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1201.41,
-            "totalRequests": 7855,
+            "durationMs": 1201.29,
+            "totalRequests": 6034,
             "failedRequests": 0,
-            "rps": 6538.15,
-            "meanMs": 3.66,
-            "p50Ms": 3.39,
-            "p95Ms": 6.22,
-            "p99Ms": 11.97
+            "rps": 5022.95,
+            "meanMs": 4.76,
+            "p50Ms": 4.25,
+            "p95Ms": 8.39,
+            "p99Ms": 16.07
+          },
+          "elysia": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1201.73,
+            "totalRequests": 8397,
+            "failedRequests": 0,
+            "rps": 6987.42,
+            "meanMs": 3.42,
+            "p50Ms": 3,
+            "p95Ms": 6.76,
+            "p99Ms": 11.9
+          },
+          "nestjs": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1203.44,
+            "totalRequests": 5417,
+            "failedRequests": 0,
+            "rps": 4501.26,
+            "meanMs": 5.31,
+            "p50Ms": 4.98,
+            "p95Ms": 8.64,
+            "p99Ms": 13.24
+          },
+          "express": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1201.97,
+            "totalRequests": 5141,
+            "failedRequests": 0,
+            "rps": 4277.16,
+            "meanMs": 5.59,
+            "p50Ms": 5.13,
+            "p95Ms": 8.17,
+            "p99Ms": 17.54
           }
         }
       },
@@ -540,38 +920,74 @@
           "forgejs": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1201.48,
-            "totalRequests": 9447,
+            "durationMs": 1202.01,
+            "totalRequests": 7855,
             "failedRequests": 0,
-            "rps": 7862.83,
-            "meanMs": 3.04,
-            "p50Ms": 2.79,
-            "p95Ms": 4.45,
-            "p99Ms": 7.38
+            "rps": 6534.87,
+            "meanMs": 3.66,
+            "p50Ms": 3.3,
+            "p95Ms": 6.61,
+            "p99Ms": 12.61
           },
           "hono": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1203.3,
-            "totalRequests": 9444,
+            "durationMs": 1201.72,
+            "totalRequests": 7478,
             "failedRequests": 0,
-            "rps": 7848.43,
-            "meanMs": 3.05,
-            "p50Ms": 2.84,
-            "p95Ms": 4.02,
-            "p99Ms": 8.68
+            "rps": 6222.75,
+            "meanMs": 3.84,
+            "p50Ms": 3.4,
+            "p95Ms": 6.97,
+            "p99Ms": 14.23
           },
           "fastify": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1201.46,
-            "totalRequests": 7981,
+            "durationMs": 1202.64,
+            "totalRequests": 5640,
             "failedRequests": 0,
-            "rps": 6642.78,
-            "meanMs": 3.6,
-            "p50Ms": 3.34,
-            "p95Ms": 5.6,
-            "p99Ms": 10.43
+            "rps": 4689.7,
+            "meanMs": 5.1,
+            "p50Ms": 4.42,
+            "p95Ms": 9.38,
+            "p99Ms": 16.23
+          },
+          "elysia": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1201.02,
+            "totalRequests": 7512,
+            "failedRequests": 0,
+            "rps": 6254.69,
+            "meanMs": 3.82,
+            "p50Ms": 3.3,
+            "p95Ms": 7.15,
+            "p99Ms": 13.42
+          },
+          "nestjs": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1202.33,
+            "totalRequests": 4969,
+            "failedRequests": 0,
+            "rps": 4132.81,
+            "meanMs": 5.79,
+            "p50Ms": 5.41,
+            "p95Ms": 8.81,
+            "p99Ms": 12.32
+          },
+          "express": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1226.4,
+            "totalRequests": 4416,
+            "failedRequests": 0,
+            "rps": 3600.79,
+            "meanMs": 6.61,
+            "p50Ms": 5.95,
+            "p95Ms": 11.18,
+            "p99Ms": 20.71
           }
         }
       },
@@ -581,38 +997,74 @@
           "forgejs": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1200.82,
-            "totalRequests": 9866,
+            "durationMs": 1216.1,
+            "totalRequests": 7575,
             "failedRequests": 0,
-            "rps": 8216.07,
-            "meanMs": 2.91,
-            "p50Ms": 2.67,
-            "p95Ms": 4.42,
-            "p99Ms": 7.55
+            "rps": 6228.92,
+            "meanMs": 3.84,
+            "p50Ms": 3.44,
+            "p95Ms": 5.85,
+            "p99Ms": 11.58
           },
           "hono": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1201.06,
-            "totalRequests": 8414,
+            "durationMs": 1201.59,
+            "totalRequests": 7200,
             "failedRequests": 0,
-            "rps": 7005.5,
-            "meanMs": 3.41,
-            "p50Ms": 2.88,
-            "p95Ms": 6.17,
-            "p99Ms": 12.22
+            "rps": 5992.08,
+            "meanMs": 3.99,
+            "p50Ms": 3.48,
+            "p95Ms": 6.66,
+            "p99Ms": 16.86
           },
           "fastify": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1201.25,
-            "totalRequests": 8164,
+            "durationMs": 1202.01,
+            "totalRequests": 5455,
             "failedRequests": 0,
-            "rps": 6796.26,
-            "meanMs": 3.52,
-            "p50Ms": 3.34,
-            "p95Ms": 5.5,
-            "p99Ms": 7.44
+            "rps": 4538.23,
+            "meanMs": 5.27,
+            "p50Ms": 4.65,
+            "p95Ms": 10.25,
+            "p99Ms": 15.53
+          },
+          "elysia": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1201.4,
+            "totalRequests": 8528,
+            "failedRequests": 0,
+            "rps": 7098.36,
+            "meanMs": 3.37,
+            "p50Ms": 3.08,
+            "p95Ms": 5.12,
+            "p99Ms": 9.82
+          },
+          "nestjs": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1201.64,
+            "totalRequests": 4752,
+            "failedRequests": 0,
+            "rps": 3954.61,
+            "meanMs": 6.05,
+            "p50Ms": 5.61,
+            "p95Ms": 9.53,
+            "p99Ms": 18.28
+          },
+          "express": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1202.23,
+            "totalRequests": 3139,
+            "failedRequests": 0,
+            "rps": 2610.99,
+            "meanMs": 9.16,
+            "p50Ms": 6.14,
+            "p95Ms": 21.75,
+            "p99Ms": 33.13
           }
         }
       },
@@ -622,38 +1074,74 @@
           "forgejs": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1201.1,
-            "totalRequests": 7753,
+            "durationMs": 1201.12,
+            "totalRequests": 6667,
             "failedRequests": 0,
-            "rps": 6454.94,
-            "meanMs": 3.71,
-            "p50Ms": 3.39,
-            "p95Ms": 5.43,
-            "p99Ms": 12.48
+            "rps": 5550.66,
+            "meanMs": 4.31,
+            "p50Ms": 3.86,
+            "p95Ms": 7.27,
+            "p99Ms": 11.23
           },
           "hono": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1201.33,
-            "totalRequests": 8122,
+            "durationMs": 1204.25,
+            "totalRequests": 6833,
             "failedRequests": 0,
-            "rps": 6760.82,
-            "meanMs": 3.54,
-            "p50Ms": 3.3,
-            "p95Ms": 5.33,
-            "p99Ms": 9.75
+            "rps": 5674.06,
+            "meanMs": 4.21,
+            "p50Ms": 3.73,
+            "p95Ms": 7.38,
+            "p99Ms": 16.02
           },
           "fastify": {
             "concurrency": 24,
             "warmupMs": 600,
-            "durationMs": 1202.28,
-            "totalRequests": 5408,
+            "durationMs": 1213.8,
+            "totalRequests": 4765,
             "failedRequests": 0,
-            "rps": 4498.12,
-            "meanMs": 5.32,
-            "p50Ms": 4.81,
-            "p95Ms": 7.5,
-            "p99Ms": 14.42
+            "rps": 3925.69,
+            "meanMs": 6.09,
+            "p50Ms": 5.58,
+            "p95Ms": 8.9,
+            "p99Ms": 16.48
+          },
+          "elysia": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1201.59,
+            "totalRequests": 6530,
+            "failedRequests": 0,
+            "rps": 5434.48,
+            "meanMs": 4.4,
+            "p50Ms": 3.78,
+            "p95Ms": 8.1,
+            "p99Ms": 16.81
+          },
+          "nestjs": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1205.26,
+            "totalRequests": 4139,
+            "failedRequests": 0,
+            "rps": 3434.11,
+            "meanMs": 6.96,
+            "p50Ms": 6.07,
+            "p95Ms": 12.08,
+            "p99Ms": 19.95
+          },
+          "express": {
+            "concurrency": 24,
+            "warmupMs": 600,
+            "durationMs": 1203.26,
+            "totalRequests": 3415,
+            "failedRequests": 0,
+            "rps": 2838.13,
+            "meanMs": 8.43,
+            "p50Ms": 7.31,
+            "p95Ms": 16.54,
+            "p99Ms": 22.23
           }
         }
       }
@@ -661,51 +1149,99 @@
     "probes": {
       "forgejs": {
         "coldStartRunsMs": [
-          11.39,
-          10.9,
-          11.08,
-          14.17,
-          11.08
+          109.04,
+          66.05,
+          72.7,
+          67.69,
+          79.32
         ],
-        "coldStartMedianMs": 11.08,
-        "coldStartMinMs": 10.9,
-        "coldStartMaxMs": 14.17,
-        "idleRssMb": 185.72,
-        "idleHeapUsedMb": 5.49,
-        "loadedRssMb": 193.6,
-        "loadedHeapUsedMb": 9.74
+        "coldStartMedianMs": 72.7,
+        "coldStartMinMs": 66.05,
+        "coldStartMaxMs": 109.04,
+        "idleRssMb": 184.35,
+        "idleHeapUsedMb": 2.62,
+        "loadedRssMb": 194.64,
+        "loadedHeapUsedMb": 8.14
       },
       "hono": {
         "coldStartRunsMs": [
-          10.79,
-          10.56,
-          11.43,
-          11.48,
-          10.46
+          58.75,
+          66.97,
+          56.23,
+          76.26,
+          60.79
         ],
-        "coldStartMedianMs": 10.79,
-        "coldStartMinMs": 10.46,
-        "coldStartMaxMs": 11.48,
-        "idleRssMb": 187.48,
-        "idleHeapUsedMb": 4.56,
-        "loadedRssMb": 201.56,
-        "loadedHeapUsedMb": 10.47
+        "coldStartMedianMs": 60.79,
+        "coldStartMinMs": 56.23,
+        "coldStartMaxMs": 76.26,
+        "idleRssMb": 182.59,
+        "idleHeapUsedMb": 2.31,
+        "loadedRssMb": 211.62,
+        "loadedHeapUsedMb": 7.92
       },
       "fastify": {
         "coldStartRunsMs": [
-          113.94,
-          123.81,
-          112.25,
-          107.95,
-          108.43
+          261.09,
+          251.38,
+          257.85,
+          261.96,
+          247.59
         ],
-        "coldStartMedianMs": 112.25,
-        "coldStartMinMs": 107.95,
-        "coldStartMaxMs": 123.81,
-        "idleRssMb": 193.45,
-        "idleHeapUsedMb": 6.92,
-        "loadedRssMb": 217.44,
-        "loadedHeapUsedMb": 10.18
+        "coldStartMedianMs": 257.85,
+        "coldStartMinMs": 247.59,
+        "coldStartMaxMs": 261.96,
+        "idleRssMb": 190.64,
+        "idleHeapUsedMb": 6.45,
+        "loadedRssMb": 216.2,
+        "loadedHeapUsedMb": 9.63
+      },
+      "elysia": {
+        "coldStartRunsMs": [
+          115.51,
+          144.19,
+          132.49,
+          128.1,
+          132.92
+        ],
+        "coldStartMedianMs": 132.49,
+        "coldStartMinMs": 115.51,
+        "coldStartMaxMs": 144.19,
+        "idleRssMb": 186.94,
+        "idleHeapUsedMb": 3.31,
+        "loadedRssMb": 210.69,
+        "loadedHeapUsedMb": 8.66
+      },
+      "nestjs": {
+        "coldStartRunsMs": [
+          526.36,
+          515.83,
+          491.73,
+          521.27,
+          501.6
+        ],
+        "coldStartMedianMs": 515.83,
+        "coldStartMinMs": 491.73,
+        "coldStartMaxMs": 526.36,
+        "idleRssMb": 207.59,
+        "idleHeapUsedMb": 11.19,
+        "loadedRssMb": 240.69,
+        "loadedHeapUsedMb": 14.22
+      },
+      "express": {
+        "coldStartRunsMs": [
+          150.79,
+          155.36,
+          150.95,
+          168.59,
+          157.72
+        ],
+        "coldStartMedianMs": 155.36,
+        "coldStartMinMs": 150.79,
+        "coldStartMaxMs": 168.59,
+        "idleRssMb": 186.44,
+        "idleHeapUsedMb": 4.48,
+        "loadedRssMb": 212.44,
+        "loadedHeapUsedMb": 7.77
       }
     }
   }

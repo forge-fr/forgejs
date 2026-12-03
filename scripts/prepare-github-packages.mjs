@@ -28,6 +28,10 @@ export const TOPOLOGICAL_PUBLISH_ORDER = [
   'queue',
   'storage',
   'openapi',
+  'client',
+  'webhooks',
+  'mail',
+  'ai',
   'cli',
 ];
 

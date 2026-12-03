@@ -35,11 +35,16 @@ export {
 } from './body.js';
 
 export {
+  nodeRequestToWebRequest,
+  parseNodeMultipart,
   readMultipartStream,
+  readNodeMultipartStream,
   type MultipartStreamFieldPart,
   type MultipartStreamFilePart,
   type MultipartStreamOptions,
   type MultipartStreamPart,
+  type NodeIncomingMessageLike,
+  type ParsedNodeMultipart,
 } from './multipart-stream.js';
 
 export {
@@ -189,5 +194,6 @@ export type {
   SseProducer,
   SseResponseOptions,
   SseStreamController,
+  TypedResponse,
   UploadedFile,
 } from './types.js';

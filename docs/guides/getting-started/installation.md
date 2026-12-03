@@ -18,7 +18,7 @@
 
 > **TIP: Installing @forge-fr/* from npm or GitHub Packages**
 >
-> All 21 @forge-fr/* packages (v1.0.0) are published under the @forge-fr/* scope for public npm (registry.npmjs.org) and mirrored on GitHub Packages (npm.pkg.github.com).
+> All 25 @forge-fr/* packages (v1.0.0) are published under the @forge-fr/* scope for public npm (registry.npmjs.org) and mirrored on GitHub Packages (npm.pkg.github.com).
 
 ## Install packages or scaffold with CLI
 

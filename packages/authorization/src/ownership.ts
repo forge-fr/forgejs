@@ -8,16 +8,16 @@ import {
 import { checkTenantIsolation, type TenantScopedResource } from './tenant.js';
 
 export interface OwnedResource extends TenantScopedResource {
-  readonly ownerId?: string | null;
-  readonly userId?: string | null;
-  readonly createdBy?: string | null;
+  readonly ownerId?: string | number | null;
+  readonly userId?: string | number | null;
+  readonly createdBy?: string | number | null;
 }
 
 export interface OwnershipOptions<TResource = OwnedResource> {
   /** Custom extractor for resource owner subject ID. */
-  readonly getOwnerId?: (resource: TResource) => string | null | undefined;
+  readonly getOwnerId?: (resource: TResource) => string | number | null | undefined;
   /** Custom extractor for resource tenant ID. */
-  readonly getResourceTenantId?: (resource: TResource) => string | null | undefined;
+  readonly getResourceTenantId?: (resource: TResource) => string | number | null | undefined;
   /**
    * Enforces tenant match alongside ownership whenever a resource carries tenantId
    * (defaults to `true` to prevent cross-tenant admin IDOR).
@@ -27,9 +27,14 @@ export interface OwnershipOptions<TResource = OwnedResource> {
   readonly bypassRoles?: readonly string[];
   /** Explicit cross-tenant system bypass predicate. */
   readonly allowSystemBypass?: (actor: Actor) => boolean;
+  /** Custom forbidden error message (defaults to 'Access denied'). */
+  readonly message?: string;
 }
 
 function normalizeId(value: unknown): string | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return String(value);
+  }
   if (typeof value !== 'string') {
     return null;
   }
@@ -109,7 +114,8 @@ export function checkOwnership<TResource = OwnedResource>(
     return createDecision(false, 'Resource has no owner');
   }
 
-  if (actor.subject !== ownerId) {
+  const actorSubject = normalizeId(actor.subject);
+  if (actorSubject === null || actorSubject !== ownerId) {
     return createDecision(false, 'Actor does not own resource');
   }
 
@@ -127,6 +133,6 @@ export function assertOwnership<TResource = OwnedResource>(
 
   const decision = checkOwnership(actor, resource, options);
   if (!decision.allowed) {
-    throw new ForbiddenError('Access denied');
+    throw new ForbiddenError(options?.message ?? 'Access denied');
   }
 }

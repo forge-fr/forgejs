@@ -63,7 +63,7 @@ export interface ActorAuthorizer {
     options?: OwnershipOptions<TResource>,
   ): void;
   assertTenant<TResource = TenantScopedResource>(
-    resourceOrTenantId: TResource | string | null | undefined,
+    resourceOrTenantId: TResource | string | number | null | undefined,
     options?: TenantGuardOptions<TResource>,
   ): void;
 }
@@ -105,12 +105,12 @@ export interface Authorizer {
   ): void;
   checkTenant<TResource = TenantScopedResource>(
     actor: Actor | null | undefined,
-    resourceOrTenantId: TResource | string | null | undefined,
+    resourceOrTenantId: TResource | string | number | null | undefined,
     options?: TenantGuardOptions<TResource>,
   ): AuthorizationDecision;
   assertTenant<TResource = TenantScopedResource>(
     actor: Actor | null | undefined,
-    resourceOrTenantId: TResource | string | null | undefined,
+    resourceOrTenantId: TResource | string | number | null | undefined,
     options?: TenantGuardOptions<TResource>,
   ): void;
   forActor(actor: Actor | null | undefined): ActorAuthorizer;

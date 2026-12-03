@@ -1,6 +1,6 @@
 # @forge-fr/storage
 
-> File storage adapters for Memory, confined local folders, and S3-compatible buckets with MIME allowlists, binary file-type checks, and signed URLs.
+> Storage adapters for Memory, jailed local folders, S3-compatible buckets, and Cloudflare R2 bindings with MIME allowlists, magic-byte checks, and signed URLs.
 
 - **Version**: v1.0.0
 - **Layer**: Infrastructure
@@ -28,17 +28,18 @@ npm install @forge-fr/storage
 
 ## Runtime & Error Semantics
 
-- **Runtime**: Zero third-party runtime dependencies. S3 adapter signs AWS SigV4 requests via Web Crypto with HTTPS enforced by default.
-- **Errors**: Local storage enforces canonical symlink confinement (StoragePathError) and optional MIME allowlist + magic-byte checks (StorageValidationError).
+- **Runtime**: Zero third-party runtime dependencies. Includes S3 Web Crypto SigV4, Edge-native Cloudflare R2 binding adapter, and @forge-fr/storage/edge subpath (excludes node:fs local adapter).
+- **Errors**: Enforces key canonicalization, symlink confinement (StoragePathError), MIME allowlist + magic-byte checks (StorageValidationError), and HTTPS signed URL origins.
 
 ## Usage Example
 
 ```ts
-import { createMemoryStorageAdapter } from '@forge-fr/storage';
+import { createR2StorageAdapter } from '@forge-fr/storage/edge';
 
-const storage = createMemoryStorageAdapter();
-await storage.put('avatars/u42.txt', new TextEncoder().encode('hello'), {
-  contentType: 'text/plain',
+const storage = createR2StorageAdapter({
+  bucket: env.UPLOADS,
+  allowedMimeTypes: ['image/png', 'application/pdf'],
+  verifyMagicBytes: true,
 });
 ```
 
@@ -46,5 +47,5 @@ await storage.put('avatars/u42.txt', new TextEncoder().encode('hello'), {
 
 ### Storage Adapters, Validation & Plugin
 
-- **Values**: `StorageError`, `StorageObjectNotFoundError`, `StoragePathError`, `StorageValidationError`, `canonicalizeStorageKey`, `computeSha256Hex`, `createStorageObject`, `sanitizeUserMetadata`, `toArrayBufferCopy`, `toUint8Array`, `validateObjectUpload`, `verifyMagicBytesForMime`, `createMemoryStorageAdapter`, `createLocalStorageAdapter`, `createS3StorageAdapter`, `StorageTokens`, `createStoragePlugin`
-- **Types**: `LocalStorageOptions`, `MemoryStorageOptions`, `S3StorageOptions`, `StorageAdapter`, `StorageDriver`, `StorageListOptions`, `StorageListResult`, `StorageObject`, `StorageObjectMetadata`, `StoragePluginOptions`, `StoragePutOptions`, `StorageSignedUrlOptions`, `StorageUploadData`, `StorageValidationConfig`
+- **Values**: `StorageError`, `StorageObjectNotFoundError`, `StoragePathError`, `StorageValidationError`, `canonicalizeStorageKey`, `computeSha256Hex`, `createStorageObject`, `sanitizeUserMetadata`, `toArrayBufferCopy`, `toUint8Array`, `validateObjectUpload`, `verifyMagicBytesForMime`, `createMemoryStorageAdapter`, `createLocalStorageAdapter`, `createS3StorageAdapter`, `createR2StorageAdapter`, `StorageTokens`, `createStoragePlugin`
+- **Types**: `LocalStorageOptions`, `MemoryStorageOptions`, `R2BucketLike`, `R2HttpMetadataLike`, `R2ListOptionsLike`, `R2ObjectBodyLike`, `R2ObjectLike`, `R2ObjectsListLike`, `R2PutOptionsLike`, `R2StorageOptions`, `S3StorageOptions`, `StorageAdapter`, `StorageDriver`, `StorageListOptions`, `StorageListResult`, `StorageObject`, `StorageObjectMetadata`, `StoragePluginOptions`, `StoragePutOptions`, `StorageSignedUrlOptions`, `StorageUploadData`, `StorageValidationConfig`

@@ -1,6 +1,6 @@
 # @forge-fr/database
 
-> PostgreSQL adapter built on postgres-js with UnitOfWork (.afterCommit/.afterRollback), defineRepository, clean error mapping, hidden connection passwords, and SQL migrations.
+> Multi-engine database adapters for PostgreSQL, SQLite/Turso, Cloudflare D1, MySQL/PlanetScale, and Neon HTTP, with UnitOfWork, cross-engine error mapping, and SQL migrations.
 
 - **Version**: v1.0.0
 - **Layer**: Adapter Layer
@@ -21,21 +21,22 @@ npm install @forge-fr/database
 
 ## Plugin Metadata
 
-- **Factory**: `createPostgresPlugin / createDatabasePlugin`
+- **Factory**: `createPostgresPlugin / createSqlitePlugin / createD1Plugin / createMysqlPlugin / createNeonHttpPlugin`
 - **Tokens**: `DefaultDatabaseTokens`
 - **Health probe**: `database`
 - **Capabilities**: `di:register`, `health:register`
 
 ## Runtime & Error Semantics
 
-- **Runtime**: Built on postgres (postgres-js). Live PostgreSQL 16 integration tests run in CI when FORGE_TEST_DATABASE_URL is configured.
-- **Errors**: Normalizes SQLSTATE codes (23505, 23503, 23502, 23514, 40001) into typed DatabaseError subclasses with expose: false by default.
+- **Runtime**: Multi-engine adapters for PostgreSQL (postgres-js), SQLite/LibSQL/Turso, Cloudflare D1, MySQL/PlanetScale, and Neon Serverless HTTP. Import @forge-fr/database/edge on Workers/Deno to exclude Node TCP drivers.
+- **Errors**: Normalizes PostgreSQL SQLSTATE (23505, 23503, 23502, 23514, 40001), SQLite/D1 (SQLITE_CONSTRAINT_*, SQLITE_BUSY), and MySQL/PlanetScale (ER_DUP_ENTRY, 1452, 1213) into typed DatabaseError subclasses.
 
 ## Usage Example
 
 ```ts
 import { createKernel, secret } from '@forge-fr/core';
 import { createPostgresPlugin, DefaultDatabaseTokens } from '@forge-fr/database';
+// Edge Workers / Deno: import { createD1Adapter, createNeonHttpAdapter } from '@forge-fr/database/edge';
 
 const kernel = createKernel({
   plugins: [[createPostgresPlugin(), { url: secret(process.env.DATABASE_URL ?? '') }]],
@@ -46,10 +47,15 @@ const adapter = kernel.container.resolve(DefaultDatabaseTokens.adapter);
 
 ## Public Exports
 
-### PostgreSQL Adapter, Plugins & Migrations
+### Database Core, UnitOfWork & Migrations
 
-- **Values**: `createDatabasePlugin`, `createPostgresAdapter`, `createPostgresPlugin`, `postgresConfigSchema`, `DefaultDatabaseTokens`, `createDatabaseToken`, `runInTransaction`, `createMigrationCoordinator`
-- **Types**: `DatabaseAdapter`, `DatabaseConnectionState`, `DatabasePingResult`, `DatabasePluginOptions`, `DatabaseTokens`, `Migration`, `MigrationCoordinator`, `MigrationCoordinatorOptions`, `MigrationHooks`, `MigrationRecord`, `MigrationRunResult`, `MigrationStateStore`, `PostgresAdapterOptions`, `PostgresClientLike`, `PostgresDriverFactory`, `PostgresPluginOptions`, `PostgresSslMode`, `TransactionIsolationLevel`, `TransactionOptions`
+- **Values**: `createDatabasePlugin`, `DefaultDatabaseTokens`, `createDatabaseToken`, `runInTransaction`, `createUnitOfWork`, `defineRepository`, `createMigrationCoordinator`
+- **Types**: `CreateUnitOfWorkOptions`, `DatabaseAdapter`, `DatabaseConnectionState`, `DatabasePingResult`, `DatabasePluginOptions`, `DatabaseTokens`, `Migration`, `MigrationCoordinator`, `MigrationCoordinatorOptions`, `MigrationHooks`, `MigrationRecord`, `MigrationRunResult`, `MigrationStateStore`, `RepositoryFactory`, `TransactionContext`, `TransactionHook`, `TransactionIsolationLevel`, `TransactionOptions`, `UnitOfWork`, `UnitOfWorkRunOptions`
+
+### PostgreSQL, SQLite/Turso, Cloudflare D1, MySQL & Neon HTTP Drivers
+
+- **Values**: `createPostgresAdapter`, `createPostgresPlugin`, `postgresConfigSchema`, `createSqliteAdapter`, `createSqlitePlugin`, `sqliteConfigSchema`, `createD1Adapter`, `createD1Plugin`, `createMysqlAdapter`, `createMysqlPlugin`, `mysqlConfigSchema`, `createNeonHttpAdapter`, `createNeonHttpPlugin`, `neonConfigSchema`
+- **Types**: `PostgresAdapterOptions`, `PostgresClientLike`, `PostgresDriverFactory`, `PostgresPluginOptions`, `PostgresSslMode`, `SqliteAdapterOptions`, `SqliteClientLike`, `SqliteDriverFactory`, `SqlitePluginOptions`, `SqliteResultSet`, `SqliteRow`, `SqliteStatement`, `SqliteTransactionLike`, `D1AdapterOptions`, `D1BatchStatement`, `D1ClientHelper`, `D1DatabaseLike`, `D1ExecResultLike`, `D1MetaLike`, `D1PluginOptions`, `D1PreparedStatementLike`, `D1ResultLike`, `D1TransactionBatchClient`, `MysqlAdapterOptions`, `MysqlClientLike`, `MysqlConnectionLike`, `MysqlDriverFactory`, `MysqlPluginOptions`, `MysqlRow`, `NeonBatchStatement`, `NeonHttpAdapterOptions`, `NeonHttpClient`, `NeonHttpPluginOptions`, `NeonQueryResult`, `NeonRow`, `NeonTransactionBatchClient`
 
 ### Database Errors & URL Redaction
 

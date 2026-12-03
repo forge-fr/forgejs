@@ -223,4 +223,27 @@ describe('@forge-fr/http — Application Engine, Request-Scoped DI & Security Ha
     expect(await res.json()).toEqual({ message: 'Hello, ForgeJS!' });
     await app.dispose();
   });
+
+  it('supports ctx.jsonString() for pre-serialized JSON on both fast and header paths', async () => {
+    const app = createHttpApp({ logger: createNoopLogger() });
+
+    app.get('/pre', (ctx) => ctx.jsonString('{"cached":true}'));
+    app.get('/pre-custom', (ctx) => {
+      ctx.setHeader('x-cache', 'hit');
+      return ctx.status(201).jsonString('{"id":99}');
+    });
+
+    const r1 = await app.fetch(new Request('http://forge.local/pre'));
+    expect(r1.status).toBe(200);
+    expect(r1.headers.get('content-type')).toContain('application/json');
+    expect(await r1.json()).toEqual({ cached: true });
+
+    const r2 = await app.fetch(new Request('http://forge.local/pre-custom'));
+    expect(r2.status).toBe(201);
+    expect(r2.headers.get('x-cache')).toBe('hit');
+    expect(r2.headers.get('content-type')).toContain('application/json');
+    expect(await r2.json()).toEqual({ id: 99 });
+
+    await app.dispose();
+  });
 });

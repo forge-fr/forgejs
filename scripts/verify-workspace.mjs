@@ -100,6 +100,11 @@ export async function verifyWorkspace(rootDir = process.cwd()) {
     assert.equal(rootExport.types, './dist/index.d.ts', `${dir}: exports["."].types mismatch`);
     assert.equal(rootExport.import, './dist/index.js', `${dir}: exports["."].import mismatch`);
     assert.equal(rootExport.default, './dist/index.js', `${dir}: exports["."].default mismatch (required for Node 22+ require(esm))`);
+    assert.equal(
+      manifest.exports?.['./package.json'],
+      './package.json',
+      `${dir}: missing or invalid exports["./package.json"] (must equal "./package.json")`,
+    );
 
     // Verify files whitelist & mandatory metadata files on disk
     assert.ok(Array.isArray(manifest.files), `${dir}: missing files whitelist`);

@@ -23,6 +23,7 @@ export {
   getValidated,
   validateRequest,
   validatedHandler,
+  type TypedValidatedRouteHandler,
   type ValidatedRouteHandler,
 } from './http.js';
 

@@ -1,4 +1,4 @@
-export type EventMap = Record<string, unknown>;
+export type EventMap = object;
 
 export type EventHandler<TPayload> = (payload: TPayload) => void | Promise<void>;
 
@@ -10,7 +10,7 @@ export interface EventDispatcherOptions {
   readonly onError?: (error: unknown, eventName: string) => void;
 }
 
-export interface EventDispatcher<TEvents extends EventMap = EventMap> {
+export interface EventDispatcher<TEvents extends object = Record<string, unknown>> {
   on<K extends keyof TEvents & string>(
     event: K,
     handler: EventHandler<TEvents[K]>,
@@ -37,7 +37,7 @@ interface ListenerRecord {
   readonly once: boolean;
 }
 
-export function createEventDispatcher<TEvents extends EventMap = EventMap>(
+export function createEventDispatcher<TEvents extends object = Record<string, unknown>>(
   options: EventDispatcherOptions = {},
 ): EventDispatcher<TEvents> {
   const errorStrategy: EventErrorStrategy = options.errorStrategy ?? 'fail-fast';

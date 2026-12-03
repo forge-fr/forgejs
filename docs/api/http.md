@@ -1,6 +1,6 @@
 # @forge-fr/http
 
-> Web-standard HTTP server with typed ContextKey<T> state, layered middleware, streaming multipart/binary body readers, SSE/WebSocket pub-sub RealtimeHub, compression, and ETags.
+> Web-standard HTTP server with typed ContextKey<T>, streaming multipart/binary readers, SSE/WebSocket RealtimeHub with multi-node pub/sub & cluster presence, compression, and ETags.
 
 - **Version**: v1.0.0
 - **Layer**: Framework Core
@@ -21,7 +21,7 @@ npm install @forge-fr/http
 
 ## Runtime & Error Semantics
 
-- **Runtime**: Built on Web Standards (Request, Response, Headers, ReadableStream, CompressionStream). Zero third-party dependencies; automatically emits native globalThis.Response on Cloudflare Workers, Deno, and Bun.
+- **Runtime**: Built on Web Standards with zero third-party deps. Subpath @forge-fr/http/realtime includes RealtimeHub with Redis, Redis Streams, PostgreSQL LISTEN/NOTIFY, NATS, Cloudflare Durable Objects, BroadcastChannel adapters, and distributed cluster presence stores.
 - **Errors**: Enforces 1 MiB default body limit (PayloadTooLargeError 413), CR/LF/NUL rejection in FastHeaders, and double-next() / post-commit middleware guards.
 
 ## Usage Example
@@ -45,8 +45,8 @@ app.get('/ping', (ctx) => ctx.json({ pong: true }));
 
 ### Fast Path, Body Parsers, Negotiation & SSE
 
-- **Values**: `FastHeaders`, `FastResponse`, `attachFastBody`, `copyFastBody`, `createFastResponse`, `getFastBody`, `toNativeResponse`, `DEFAULT_MAX_BODY_BYTES`, `DEFAULT_MAX_MULTIPART_BYTES`, `DEFAULT_MAX_MULTIPART_FIELDS`, `DEFAULT_MAX_MULTIPART_FILES`, `DEFAULT_MAX_MULTIPART_FILE_BYTES`, `readBoundedBytes`, `readBoundedJson`, `readBoundedMultipart`, `readBoundedText`, `readBoundedUrlEncoded`, `readMultipartStream`, `sanitizeUploadFilename`, `verifyUploadMagicBytes`, `formatContentDisposition`, `negotiateContentType`, `parseAcceptHeader`, `createSseEventBuffer`, `createSseResponse`, `extractLastEventId`, `formatSseEvent`
-- **Types**: `BodyParseOptions`, `BinaryBodyInput`, `BinaryResponseOptions`, `ContentDispositionType`, `DownloadResponseOptions`, `MultipartParseOptions`, `MultipartStreamFieldPart`, `MultipartStreamFilePart`, `MultipartStreamOptions`, `MultipartStreamPart`, `ParsedMultipart`, `UploadValidationRules`, `UploadedFile`, `RequestBodyReader`, `AcceptMediaRange`, `BufferedSseEvent`, `CreateSseResponseOptions`, `ExtractLastEventIdSource`, `SseEvent`, `SseEventBuffer`, `SseEventBufferOptions`, `SseProducer`, `SseResponseOptions`, `SseStreamController`
+- **Values**: `FastHeaders`, `FastResponse`, `attachFastBody`, `copyFastBody`, `createFastResponse`, `getFastBody`, `toNativeResponse`, `DEFAULT_MAX_BODY_BYTES`, `DEFAULT_MAX_MULTIPART_BYTES`, `DEFAULT_MAX_MULTIPART_FIELDS`, `DEFAULT_MAX_MULTIPART_FILES`, `DEFAULT_MAX_MULTIPART_FILE_BYTES`, `readBoundedBytes`, `readBoundedJson`, `readBoundedMultipart`, `readBoundedText`, `readBoundedUrlEncoded`, `readMultipartStream`, `readNodeMultipartStream`, `parseNodeMultipart`, `nodeRequestToWebRequest`, `sanitizeUploadFilename`, `verifyUploadMagicBytes`, `formatContentDisposition`, `negotiateContentType`, `parseAcceptHeader`, `createSseEventBuffer`, `createSseResponse`, `extractLastEventId`, `formatSseEvent`
+- **Types**: `BodyParseOptions`, `BinaryBodyInput`, `BinaryResponseOptions`, `ContentDispositionType`, `DownloadResponseOptions`, `MultipartParseOptions`, `MultipartStreamFieldPart`, `MultipartStreamFilePart`, `MultipartStreamOptions`, `MultipartStreamPart`, `NodeIncomingMessageLike`, `ParsedMultipart`, `ParsedNodeMultipart`, `UploadValidationRules`, `UploadedFile`, `RequestBodyReader`, `AcceptMediaRange`, `BufferedSseEvent`, `CreateSseResponseOptions`, `ExtractLastEventIdSource`, `SseEvent`, `SseEventBuffer`, `SseEventBufferOptions`, `SseProducer`, `SseResponseOptions`, `SseStreamController`
 
 ### Hooks, WebSockets, Realtime Hub & HTTP Errors
 

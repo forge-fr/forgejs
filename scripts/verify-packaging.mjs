@@ -33,6 +33,10 @@ const PACKAGES = [
   'queue',
   'storage',
   'openapi',
+  'client',
+  'webhooks',
+  'mail',
+  'ai',
   'cli',
 ];
 
@@ -139,12 +143,25 @@ import { defineConfig, createConfigPlugin, parseDotEnv } from '@forge-fr/config'
 import { loadDotEnvFiles } from '@forge-fr/config/node';
 import { createRouter } from '@forge-fr/router';
 import { createHttpApp, createContextKey, createCompressionMiddleware, createEtagMiddleware } from '@forge-fr/http';
+import {
+  createRealtimeHub,
+  createPostgresRealtimePubSubAdapter,
+  createNatsRealtimePubSubAdapter,
+  createRedisStreamsRealtimePubSubAdapter,
+  createDurableObjectRealtimePubSubAdapter,
+  createDurableObjectRoomHandler,
+  createBroadcastChannelRealtimePubSubAdapter,
+  createMemoryRealtimePresenceStore,
+  createRedisRealtimePresenceStore,
+  createKvRealtimePresenceStore,
+} from '@forge-fr/http/realtime';
 import { createTestClient, createTestApp, createTestKernel, overrideValue, createPluginTestHarness } from '@forge-fr/testing';
 import { createNodeAdapter, attachProcessShutdown as attachNodeShutdown } from '@forge-fr/node';
 import { createBunAdapter, attachProcessShutdown as attachBunShutdown } from '@forge-fr/bun';
 import { createEdgeHandler, createCloudflareWorkerHandler, createDenoHandler } from '@forge-fr/edge';
 import { validatedHandler, validateOrThrow } from '@forge-fr/validation';
 import { createDatabasePlugin, createPostgresAdapter } from '@forge-fr/database';
+import { createSqliteAdapter, createD1Adapter, createMysqlAdapter, createNeonHttpAdapter } from '@forge-fr/database/edge';
 import { createDrizzleAdapter } from '@forge-fr/drizzle';
 import { createPrismaAdapter } from '@forge-fr/prisma';
 import { AuthIdentityKey, createJwtService, createArgon2PasswordHasher, createAuthPlugin } from '@forge-fr/auth';
@@ -152,10 +169,15 @@ import { createAuthorizer, createAuthorizationPlugin } from '@forge-fr/authoriza
 import { createSecurityHeadersMiddleware, createSafeFetch, createSecurityPlugin } from '@forge-fr/security';
 import { CorrelationIdKey, RequestLoggerKey, createMemoryLogSink, createObservabilityPlugin } from '@forge-fr/logger';
 import { createEdgeLogger } from '@forge-fr/logger/edge';
-import { createMemoryCacheAdapter, createCachePlugin } from '@forge-fr/cache';
+import { createMemoryCacheAdapter, createCloudflareKvCacheAdapter, createUpstashRedisCacheAdapter, createCachePlugin } from '@forge-fr/cache';
 import { createMemoryQueueAdapter, createQueuePlugin } from '@forge-fr/queue';
 import { createMemoryStorageAdapter, createStoragePlugin } from '@forge-fr/storage';
+import { createR2StorageAdapter } from '@forge-fr/storage/edge';
 import { generateOpenApiDocument, createOpenApiPlugin } from '@forge-fr/openapi';
+import { createTypedApp, createClient, defineContract, defineRoute } from '@forge-fr/client';
+import { signStandardWebhook, verifyStandardWebhook, createWebhookHandler, createWebhookDispatcher, createWebhooksPlugin } from '@forge-fr/webhooks';
+import { createMailer, createMemoryMailTransport, createResendMailTransport, defineMailTemplate, createMailPlugin } from '@forge-fr/mail';
+import { createAiSseStreamResponse, createAiDataStreamResponse, parseOpenAiSseStream, parseGeminiSseStream, collectStructuredJson, runAiToolLoop, createAiPlugin } from '@forge-fr/ai';
 import { runCli } from '@forge-fr/cli';
 import { z } from 'zod';
 
@@ -173,6 +195,16 @@ export const verifiedSymbols = {
   createContextKey,
   createCompressionMiddleware,
   createEtagMiddleware,
+  createRealtimeHub,
+  createPostgresRealtimePubSubAdapter,
+  createNatsRealtimePubSubAdapter,
+  createRedisStreamsRealtimePubSubAdapter,
+  createDurableObjectRealtimePubSubAdapter,
+  createDurableObjectRoomHandler,
+  createBroadcastChannelRealtimePubSubAdapter,
+  createMemoryRealtimePresenceStore,
+  createRedisRealtimePresenceStore,
+  createKvRealtimePresenceStore,
   createTestClient,
   createTestApp,
   createTestKernel,
@@ -189,6 +221,10 @@ export const verifiedSymbols = {
   validateOrThrow,
   createDatabasePlugin,
   createPostgresAdapter,
+  createSqliteAdapter,
+  createD1Adapter,
+  createMysqlAdapter,
+  createNeonHttpAdapter,
   createDrizzleAdapter,
   createPrismaAdapter,
   AuthIdentityKey,
@@ -206,13 +242,37 @@ export const verifiedSymbols = {
   createObservabilityPlugin,
   createEdgeLogger,
   createMemoryCacheAdapter,
+  createCloudflareKvCacheAdapter,
+  createUpstashRedisCacheAdapter,
   createCachePlugin,
   createMemoryQueueAdapter,
   createQueuePlugin,
   createMemoryStorageAdapter,
+  createR2StorageAdapter,
   createStoragePlugin,
   generateOpenApiDocument,
   createOpenApiPlugin,
+  createTypedApp,
+  createClient,
+  defineContract,
+  defineRoute,
+  signStandardWebhook,
+  verifyStandardWebhook,
+  createWebhookHandler,
+  createWebhookDispatcher,
+  createWebhooksPlugin,
+  createMailer,
+  createMemoryMailTransport,
+  createResendMailTransport,
+  defineMailTemplate,
+  createMailPlugin,
+  createAiSseStreamResponse,
+  createAiDataStreamResponse,
+  parseOpenAiSseStream,
+  parseGeminiSseStream,
+  collectStructuredJson,
+  runAiToolLoop,
+  createAiPlugin,
   runCli,
   schema: z.object({ ok: z.boolean() }),
 };
@@ -227,12 +287,25 @@ import { defineConfig } from '@forge-fr/config';
 import { loadDotEnvFiles } from '@forge-fr/config/node';
 import { createRouter } from '@forge-fr/router';
 import { createHttpApp, createContextKey, createEtagMiddleware } from '@forge-fr/http';
+import {
+  createRealtimeHub,
+  createPostgresRealtimePubSubAdapter,
+  createNatsRealtimePubSubAdapter,
+  createRedisStreamsRealtimePubSubAdapter,
+  createDurableObjectRealtimePubSubAdapter,
+  createDurableObjectRoomHandler,
+  createBroadcastChannelRealtimePubSubAdapter,
+  createMemoryRealtimePresenceStore,
+  createRedisRealtimePresenceStore,
+  createKvRealtimePresenceStore,
+} from '@forge-fr/http/realtime';
 import { createTestClient } from '@forge-fr/testing';
 import { createNodeAdapter } from '@forge-fr/node';
 import { createBunAdapter } from '@forge-fr/bun';
 import { createEdgeHandler } from '@forge-fr/edge';
 import { validatedHandler } from '@forge-fr/validation';
 import { createMigrationCoordinator } from '@forge-fr/database';
+import { createSqliteAdapter, createD1Adapter, createMysqlAdapter, createNeonHttpAdapter } from '@forge-fr/database/edge';
 import { createDrizzleToken } from '@forge-fr/drizzle';
 import { createPrismaToken } from '@forge-fr/prisma';
 import { AuthIdentityKey, createAuthPlugin } from '@forge-fr/auth';
@@ -240,10 +313,15 @@ import { createAuthorizer, createAuthorizationPlugin } from '@forge-fr/authoriza
 import { createSecurityHeadersMiddleware, createSecurityPlugin } from '@forge-fr/security';
 import { CorrelationIdKey, createMemoryLogSink, createObservabilityPlugin } from '@forge-fr/logger';
 import { createEdgeLogger, createEdgeMemoryLogSink } from '@forge-fr/logger/edge';
-import { createMemoryCacheAdapter, createCachePlugin } from '@forge-fr/cache';
+import { createMemoryCacheAdapter, createCloudflareKvCacheAdapter, createUpstashRedisCacheAdapter, createCachePlugin } from '@forge-fr/cache';
 import { createMemoryQueueAdapter, createQueuePlugin } from '@forge-fr/queue';
 import { createMemoryStorageAdapter, createStoragePlugin } from '@forge-fr/storage';
+import { createR2StorageAdapter } from '@forge-fr/storage/edge';
 import { generateOpenApiDocument, createOpenApiPlugin } from '@forge-fr/openapi';
+import { createTypedApp, createClient } from '@forge-fr/client';
+import { signStandardWebhook, verifyStandardWebhook, createWebhooksPlugin } from '@forge-fr/webhooks';
+import { createMailer, createMemoryMailTransport, defineMailTemplate, createMailPlugin } from '@forge-fr/mail';
+import { createAiSseStreamResponse, collectAiStream, createAiPlugin } from '@forge-fr/ai';
 import { runCli } from '@forge-fr/cli';
 import { z } from 'zod';
 
@@ -328,9 +406,29 @@ const spec = generateOpenApiDocument(app, { title: 'Smoke API', version: '${EXPE
 assert.equal(spec.openapi, '3.1.0');
 await client.close();
 
-// 4. Adapters & Tokens
+// 4. Adapters & Tokens (including Edge-native database, storage, and cache drivers)
 assert.equal(typeof createNodeAdapter, 'function');
 assert.equal(typeof createBunAdapter, 'function');
+assert.equal(typeof createSqliteAdapter, 'function');
+assert.equal(typeof createD1Adapter, 'function');
+assert.equal(typeof createMysqlAdapter, 'function');
+assert.equal(typeof createNeonHttpAdapter, 'function');
+assert.equal(typeof createR2StorageAdapter, 'function');
+assert.equal(typeof createCloudflareKvCacheAdapter, 'function');
+assert.equal(typeof createUpstashRedisCacheAdapter, 'function');
+assert.equal(typeof createPostgresRealtimePubSubAdapter, 'function');
+assert.equal(typeof createNatsRealtimePubSubAdapter, 'function');
+assert.equal(typeof createRedisStreamsRealtimePubSubAdapter, 'function');
+assert.equal(typeof createDurableObjectRealtimePubSubAdapter, 'function');
+assert.equal(typeof createDurableObjectRoomHandler, 'function');
+assert.equal(typeof createBroadcastChannelRealtimePubSubAdapter, 'function');
+assert.equal(typeof createMemoryRealtimePresenceStore, 'function');
+assert.equal(typeof createRedisRealtimePresenceStore, 'function');
+assert.equal(typeof createKvRealtimePresenceStore, 'function');
+const smokePresence = createMemoryRealtimePresenceStore();
+const smokeHub = createRealtimeHub({ presenceStore: smokePresence, presenceHeartbeatMs: 0 });
+assert.equal(await smokeHub.clusterRoomSize('lobby'), 0);
+await smokeHub.closeAll();
 assert.ok(createDrizzleToken('db'));
 assert.ok(createPrismaToken('prisma'));
 assert.ok(createMigrationCoordinator({ migrations: [] }));
@@ -352,7 +450,55 @@ try {
 }
 assert.equal(blockedInternal, true, 'Internal @forge-fr/core/dist/di.js import must be blocked by package exports');
 
-console.log(JSON.stringify({ ok: true, runtime: 'Bun' in globalThis ? 'bun' : 'node', version: FORGE_CORE_VERSION, packagesVerified: 21 }));
+// 7. Verify ./package.json export resolves for consumers and bundlers
+const corePkgUrl = import.meta.resolve('@forge-fr/core/package.json');
+assert.ok(corePkgUrl.endsWith('/package.json'), 'import.meta.resolve on @forge-fr/core/package.json must succeed');
+
+// 8. Verify @forge-fr/client end-to-end RPC over in-memory app.fetch
+const rpcHttpApp = createHttpApp();
+const typedApi = createTypedApp(rpcHttpApp).post(
+  '/rpc/greet',
+  validatedHandler(
+    { body: z.object({ who: z.string() }) },
+    (ctx, input) => ctx.json({ message: \`hi-\${input.body.who}\` }),
+  ),
+);
+const rpcClient = createClient('http://forge.local', { fetch: typedApi.fetch });
+const rpcData = await rpcClient.rpc.greet.$post({ body: { who: 'client' } }).then((r) => r.unwrap());
+assert.deepEqual(rpcData, { message: 'hi-client' });
+
+// 9. Verify @forge-fr/webhooks, @forge-fr/mail, and @forge-fr/ai production ecosystem
+const whPayload = JSON.stringify({ type: 'ping' });
+const whSigned = await signStandardWebhook(whPayload, 'smoke-secret');
+const whVerified = await verifyStandardWebhook(whPayload, whSigned.headers, { secret: 'smoke-secret' });
+assert.equal(whVerified.provider, 'standard');
+assert.equal(typeof createWebhooksPlugin, 'function');
+
+const smokeMailbox = createMemoryMailTransport();
+const smokeMailer = createMailer({ transport: smokeMailbox, defaultFrom: 'no-reply@forgejs.dev' });
+const smokeTpl = defineMailTemplate({
+  name: 'smoke',
+  subject: ({ who }) => \`Hi \${who}\`,
+  html: ({ who }, { escapeHtml }) => \`<p>Hello \${escapeHtml(who)}</p>\`,
+});
+const mailRes = await smokeMailer.sendTemplate({ to: 'dev@forgejs.dev', template: smokeTpl, props: { who: 'Forge' } });
+assert.equal(mailRes.provider, 'memory');
+assert.equal(smokeMailbox.getSent().length, 1);
+assert.equal(typeof createMailPlugin, 'function');
+
+const aiEvents = [
+  { type: 'text-delta', text: 'Forge ' },
+  { type: 'text-delta', text: 'AI' },
+  { type: 'finish', finishReason: 'stop' },
+];
+const aiSummary = await collectAiStream(aiEvents);
+assert.equal(aiSummary.text, 'Forge AI');
+const aiRes = createAiSseStreamResponse(aiEvents);
+assert.equal(aiRes.status, 200);
+assert.ok((await aiRes.text()).includes('data: [DONE]'));
+assert.equal(typeof createAiPlugin, 'function');
+
+console.log(JSON.stringify({ ok: true, runtime: 'Bun' in globalThis ? 'bun' : 'node', version: FORGE_CORE_VERSION, packagesVerified: 25 }));
 `;
 }
 
@@ -369,6 +515,10 @@ assert.equal(typeof core.createKernel, 'function');
 assert.equal(typeof routerMod.createRouter, 'function');
 assert.equal(typeof httpMod.createHttpApp, 'function');
 assert.equal(typeof validationMod.validatedHandler, 'function');
+
+const corePkg = require('@forge-fr/core/package.json');
+assert.equal(corePkg.name, '@forge-fr/core');
+assert.equal(corePkg.version, '${EXPECTED_VERSION}');
 
 const router = routerMod.createRouter();
 router.get('/cjs/:id', () => 'ok');
@@ -421,6 +571,11 @@ export async function runPackagingVerification() {
         JSON.stringify(manifest).includes('<ORG>'),
         false,
         `${pkg}: contains forbidden <ORG> placeholder`,
+      );
+      assert.equal(
+        manifest.exports?.['./package.json'],
+        './package.json',
+        `${pkg}: expected exports["./package.json"] = "./package.json"`,
       );
 
       for (const depField of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
@@ -582,7 +737,7 @@ export async function runPackagingVerification() {
     const nodeResult = JSON.parse(nodeSmoke.stdout.trim());
     assert.equal(nodeResult.ok, true);
     assert.equal(nodeResult.runtime, 'node');
-    assert.equal(nodeResult.packagesVerified, 21);
+    assert.equal(nodeResult.packagesVerified, 25);
 
     // 5. Execute Node.js 22.12+ CJS require(esm) compatibility verification
     let cjsRequireSmoke = { skipped: true };
@@ -609,7 +764,7 @@ export async function runPackagingVerification() {
       bunResult = JSON.parse(bunSmoke.stdout.trim());
       assert.equal(bunResult.ok, true);
       assert.equal(bunResult.runtime, 'bun');
-      assert.equal(bunResult.packagesVerified, 21);
+      assert.equal(bunResult.packagesVerified, 25);
 
       const bunCli = await execFileAsync('bun', [cliBinPath, 'version'], { cwd: consumerDir });
       assert.equal(bunCli.stdout.trim(), EXPECTED_VERSION);

@@ -243,4 +243,65 @@ describe('@forge-fr/authorization Policy Engine, Ownership (Anti-IDOR) & Multi-T
       serviceGuard.assertTenant({ tenantId: 'ten_beta' }),
     ).toThrow(ForbiddenError);
   });
+
+  it('supports numeric/integer IDs (SQL auto-increment) and custom error messages in assertOwnership and assertTenantIsolation', () => {
+    // Numeric actor subject & tenantId
+    const sqlActor: Actor = {
+      subject: 42,
+      tenantId: 1001,
+      roles: ['member'],
+      permissions: [],
+      scopes: [],
+    };
+
+    // Matching numeric resource
+    const numericResource = {
+      id: 999,
+      ownerId: 42,
+      tenantId: 1001,
+    };
+
+    expect(checkOwnership(sqlActor, numericResource).allowed).toBe(true);
+    expect(() => assertOwnership(sqlActor, numericResource)).not.toThrow();
+
+    // Cross-type string-number identity match (actor string "42" vs DB numeric 42)
+    const stringActor: Actor = {
+      subject: '42',
+      tenantId: '1001',
+      roles: ['member'],
+      permissions: [],
+      scopes: [],
+    };
+    expect(checkOwnership(stringActor, numericResource).allowed).toBe(true);
+    expect(() => assertOwnership(stringActor, numericResource)).not.toThrow();
+
+    // Non-matching owner with custom error message
+    const otherUserResource = {
+      id: 1000,
+      ownerId: 99,
+      tenantId: 1001,
+    };
+    expect(checkOwnership(sqlActor, otherUserResource).allowed).toBe(false);
+    expect(() =>
+      assertOwnership(sqlActor, otherUserResource, {
+        message: 'You do not have permission to modify this document',
+      }),
+    ).toThrowError('You do not have permission to modify this document');
+
+    // Tenant isolation with numeric tenantId and custom message
+    const crossTenantResource = {
+      id: 1001,
+      ownerId: 42,
+      tenantId: 9999,
+    };
+    expect(() =>
+      assertTenantIsolation(sqlActor, crossTenantResource, {
+        message: 'Organization mismatch',
+      }),
+    ).toThrowError('Organization mismatch');
+
+    // Default message remains 'Access denied'
+    expect(() => assertOwnership(sqlActor, otherUserResource)).toThrowError('Access denied');
+    expect(() => assertTenantIsolation(sqlActor, crossTenantResource)).toThrowError('Access denied');
+  });
 });

@@ -139,6 +139,9 @@ export interface ApplicationKernel {
   readonly container: Container;
   readonly modules: ModuleRegistry;
   readonly plugins: PluginRegistry;
+  resolve<T>(token: InjectionToken<T>): T;
+  resolveOptional<T>(token: InjectionToken<T>): T | undefined;
+  has(token: InjectionToken<unknown>): boolean;
   registerModule(mod: ForgeModule): this;
   registerProvider(provider: AnyProviderDefinition, options?: RegisterOptions): this;
   plugin<TConfig = unknown, TConfigInput = TConfig>(
@@ -150,6 +153,7 @@ export interface ApplicationKernel {
   createRequestScope(): Container;
   configure(): Promise<void>;
   register(): Promise<void>;
+  prepare(): Promise<void>;
   initialize(): Promise<void>;
   start(): Promise<void>;
   shutdown(): Promise<void>;
@@ -272,6 +276,18 @@ class ForgeKernel implements ApplicationKernel {
         state: this.currentState,
       });
     }
+  }
+
+  public resolve<T>(token: InjectionToken<T>): T {
+    return this.container.resolve(token);
+  }
+
+  public resolveOptional<T>(token: InjectionToken<T>): T | undefined {
+    return this.container.resolveOptional(token);
+  }
+
+  public has(token: InjectionToken<unknown>): boolean {
+    return this.container.has(token);
   }
 
   public registerModule(mod: ForgeModule): this {
@@ -617,6 +633,16 @@ class ForgeKernel implements ApplicationKernel {
     } catch (err: unknown) {
       await this.handleBootFailure('register', err);
       throw err;
+    }
+  }
+
+  public async prepare(): Promise<void> {
+    this.assertNotTerminal('prepare');
+    if (this.currentState === 'created') {
+      await this.configure();
+    }
+    if (this.currentState === 'configured') {
+      await this.register();
     }
   }
 

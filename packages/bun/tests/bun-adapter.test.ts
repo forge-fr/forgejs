@@ -83,4 +83,58 @@ describe('@forge-fr/bun — Native Bun HTTP Adapter', () => {
     expect(stopCalls).toEqual([false]);
     expect(adapter.isListening).toBe(false);
   });
+
+  it('registers static routes on Bun.serve({ routes }) when staticRoutes is enabled and respects staticRoutes: false', async () => {
+    const { createHttpApp } = await import('@forge-fr/http');
+    const { createNoopLogger } = await import('@forge-fr/core');
+
+    const capturedServeOptions: Record<string, unknown>[] = [];
+    const fakeServer: BunServerLike = {
+      hostname: '127.0.0.1',
+      port: 43211,
+      requestIP() {
+        return { address: '127.0.0.1', family: 'IPv4', port: 55001 };
+      },
+      async stop() {},
+    };
+    const fakeServe: BunServeLike = (options) => {
+      capturedServeOptions.push(options as unknown as Record<string, unknown>);
+      return fakeServer;
+    };
+
+    const app = createHttpApp({
+      adapter: new BunAdapter({ serve: fakeServe }),
+      logger: createNoopLogger(),
+    });
+    app.get('/health', (ctx) => ctx.json({ ok: true }));
+    app.get('/users/:id', (ctx) => ctx.json({ id: ctx.params.id }));
+
+    await app.listen({ port: 0, host: '127.0.0.1' });
+
+    const routesMap = capturedServeOptions[0]?.routes as Record<
+      string,
+      Record<string, (req: Request, srv: BunServerLike) => Promise<Response> | Response>
+    >;
+    expect(routesMap).toBeDefined();
+    expect(typeof routesMap['/health']?.GET).toBe('function');
+    expect(routesMap['/users/:id']).toBeUndefined();
+
+    const healthRes = await routesMap['/health']!.GET!(
+      new Request('http://127.0.0.1:43211/health'),
+      fakeServer,
+    );
+    expect(healthRes.status).toBe(200);
+    expect(await healthRes.json()).toEqual({ ok: true });
+    await app.dispose();
+
+    // Opt-out via staticRoutes: false
+    const appOptOut = createHttpApp({
+      adapter: new BunAdapter({ serve: fakeServe, staticRoutes: false }),
+      logger: createNoopLogger(),
+    });
+    appOptOut.get('/health', (ctx) => ctx.json({ ok: true }));
+    await appOptOut.listen({ port: 0, host: '127.0.0.1' });
+    expect(capturedServeOptions[1]?.routes).toBeUndefined();
+    await appOptOut.dispose();
+  });
 });
