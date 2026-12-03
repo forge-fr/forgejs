@@ -1,0 +1,149 @@
+name: Two-Way Reverse Sync (Public Merged PRs -> Private Monorepo)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview files to sync back without pushing to the private repository'
+        required: true
+        default: false
+        type: boolean
+      target_branch:
+        description: 'Target branch in the private repository (default: main)'
+        required: false
+        default: 'main'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-to-private
+  cancel-in-progress: false
+
+jobs:
+  sync-back-to-private:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+       !contains(github.event.head_commit.message, '[skip-reverse-sync]') &&
+       !startsWith(github.event.head_commit.message, 'chore(sync):'))
+    name: Mirror Merged Public Changes -> Private (Website Protected)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout public repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Mirror allowlisted paths back to private repository
+        env:
+          PRIVATE_SYNC_TOKEN_RAW: ${{ secrets.PRIVATE_SYNC_TOKEN }}
+          PRIVATE_SYNC_REPO: ${{ vars.PRIVATE_SYNC_REPO }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          INPUT_TARGET_BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.target_branch || 'main' }}
+          HEAD_COMMIT_MSG: ${{ github.event.head_commit.message }}
+          PUBLIC_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          PRIVATE_TOKEN="$(printf '%s' "${PRIVATE_SYNC_TOKEN_RAW}" | tr -d '\r\n ')"
+          TARGET_REPO="$(printf '%s' "${PRIVATE_SYNC_REPO}" | tr -d '\r\n ')"
+          TARGET_BRANCH="$(printf '%s' "${INPUT_TARGET_BRANCH}" | tr -d '\r\n ')"
+          if [ -z "${TARGET_BRANCH}" ]; then
+            TARGET_BRANCH="main"
+          fi
+
+          if [ -z "${PRIVATE_TOKEN}" ] || [ -z "${TARGET_REPO}" ]; then
+            echo "::notice::Two-way reverse sync skipped: configure repository secret PRIVATE_SYNC_TOKEN and repository variable PRIVATE_SYNC_REPO (owner/repo) to enable automatic sync back to your private repository."
+            exit 0
+          fi
+          echo "::add-mask::${PRIVATE_TOKEN}"
+
+          # Use GIT_ASKPASS so token is never embedded in remote URLs or logs
+          ASKPASS_SCRIPT="/tmp/git-askpass-private.sh"
+          cat > "${ASKPASS_SCRIPT}" <<'EOF'
+          #!/usr/bin/env bash
+          case "$1" in
+            *Username*) echo "x-access-token" ;;
+            *Password*) echo "${GIT_PRIVATE_PASS}" ;;
+          esac
+          EOF
+          chmod 700 "${ASKPASS_SCRIPT}"
+          export GIT_ASKPASS="${ASKPASS_SCRIPT}"
+          export GIT_TERMINAL_PROMPT=0
+          export GIT_PRIVATE_PASS="${PRIVATE_TOKEN}"
+
+          git clone --depth 1 --branch "${TARGET_BRANCH}" "https://github.com/${TARGET_REPO}.git" /tmp/private-target
+
+          DRY_FLAG=""
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${INPUT_DRY_RUN}" = "true" ]; then
+            DRY_FLAG="--dry-run"
+          fi
+
+          node scripts/sync-from-public.mjs             --public-dir "${GITHUB_WORKSPACE}"             --private-dir /tmp/private-target             ${DRY_FLAG}             --json > /tmp/reverse-sync-summary.json
+
+          cat /tmp/reverse-sync-summary.json
+
+          HAS_CHANGES="$(node -e "console.log(JSON.parse(require('node:fs').readFileSync('/tmp/reverse-sync-summary.json','utf8')).hasChanges ? 'true' : 'false')")"
+          ADDED_CNT="$(node -e "console.log(JSON.parse(require('node:fs').readFileSync('/tmp/reverse-sync-summary.json','utf8')).counts.added)")"
+          UPDATED_CNT="$(node -e "console.log(JSON.parse(require('node:fs').readFileSync('/tmp/reverse-sync-summary.json','utf8')).counts.updated)")"
+          DELETED_CNT="$(node -e "console.log(JSON.parse(require('node:fs').readFileSync('/tmp/reverse-sync-summary.json','utf8')).counts.deleted)")"
+
+          if [ "${HAS_CHANGES}" != "true" ]; then
+            echo "Private repository is already up to date (website untouched)."
+            exit 0
+          fi
+
+          if [ -n "${DRY_FLAG}" ]; then
+            echo "::notice::Dry run complete (+${ADDED_CNT} ~${UPDATED_CNT} -${DELETED_CNT}). No commit was pushed."
+            exit 0
+          fi
+
+          cd /tmp/private-target
+
+          # Defense-in-depth: abort if any protected website/portal file was somehow modified
+          CHANGED_FILES="$(git status --porcelain | awk '{print $2}')"
+          for f in ${CHANGED_FILES}; do
+            case "${f}" in
+              src/*|public/*|index.html|server.ts|vite.config.ts|wrangler.jsonc|metadata.json|package.json|package-lock.json|.github/*|tests/*|scripts/*)
+                echo "::error::Aborted reverse sync: protected private file '${f}' was unexpectedly modified!"
+                exit 1
+                ;;
+            esac
+          done
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          SHORT_SHA="${GITHUB_SHA::7}"
+          FIRST_LINE="$(printf '%s' "${HEAD_COMMIT_MSG}" | head -n 1 | tr -d '\r' | cut -c1-80)"
+          if [ -z "${FIRST_LINE}" ]; then
+            FIRST_LINE="public commit ${SHORT_SHA}"
+          fi
+
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No staged git changes after reverse sync."
+            exit 0
+          fi
+
+          git commit -m "chore(sync-back): ${FIRST_LINE} (${PUBLIC_REPO}@${SHORT_SHA}) [skip-public-sync]"
+          git push origin "HEAD:${TARGET_BRANCH}"
+
+          {
+            echo "## Two-Way Reverse Sync Summary"
+            echo ""
+            echo "- **Source:** \`${PUBLIC_REPO}@${SHORT_SHA}\`"
+            echo "- **Target Branch:** \`${TARGET_BRANCH}\`"
+            echo "- **Files Synced:** \`+${ADDED_CNT}\` added, \`~${UPDATED_CNT}\` updated, \`-${DELETED_CNT}\` deleted"
+            echo "- **Website & Portal Files:** Protected (untouched)"
+          } >> "${GITHUB_STEP_SUMMARY}"

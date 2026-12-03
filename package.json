@@ -47,7 +47,7 @@
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-fastify": "^12.6.3",
-    "@types/node": "^26.6.11",
+    "@types/node": "^22.14.0",
     "elysia": "^1.4.32",
     "esbuild": "^0.28.0",
     "express": "^4.21.2",
