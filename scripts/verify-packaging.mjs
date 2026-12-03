@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +10,15 @@ const execFileAsync = promisify(execFile);
 
 const ROOT = process.cwd();
 const CANONICAL_SCOPE = '@forge-fr';
-const EXPECTED_VERSION = '1.0.0';
+const coreManifest = JSON.parse(
+  readFileSync(path.join(ROOT, 'packages', 'core', 'package.json'), 'utf8'),
+);
+const EXPECTED_VERSION = typeof coreManifest.version === 'string' ? coreManifest.version.trim() : '';
+assert.match(
+  EXPECTED_VERSION,
+  /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/,
+  `packages/core/package.json has invalid SemVer version "${EXPECTED_VERSION}"`,
+);
 const EXPECTED_REPO_URL = 'https://github.com/forge-fr/forgejs.git';
 
 const PACKAGES = [
