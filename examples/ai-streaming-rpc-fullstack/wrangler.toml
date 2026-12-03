@@ -1,0 +1,6 @@
+name = "forgejs-ai-streaming-rpc"
+main = "src/worker.ts"
+compatibility_date = "2026-01-15"
+
+[vars]
+GEMINI_MODEL = "gemini-2.5-flash"

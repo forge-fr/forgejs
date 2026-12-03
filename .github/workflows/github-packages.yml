@@ -91,6 +91,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
@@ -106,9 +108,11 @@ jobs:
           fi
 
       - name: Align scope (if needed) and build all 25 packages
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
         run: |
-          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
-          REPO_NAME="${{ github.event.repository.name }}"
+          OWNER_LOWER="$(echo "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')"
           if [ "${OWNER_LOWER}" != "forge-fr" ]; then
             node scripts/prepare-github-packages.mjs --owner "${OWNER_LOWER}" --repo "${REPO_NAME}" --apply
           fi
@@ -120,12 +124,15 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_DIST_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.dist_tag || '' }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_FULL: ${{ github.repository }}
         run: |
           set -euo pipefail
+          PKG_VERSION="$(node -e "console.log(JSON.parse(require('node:fs').readFileSync('packages/core/package.json','utf8')).version)")"
           TAG_NAME="${GITHUB_REF_NAME}"
           if [ -n "${INPUT_DIST_TAG}" ]; then
             DIST_TAG="${INPUT_DIST_TAG}"
-          elif [[ "${TAG_NAME}" == *"-"* ]]; then
+          elif [[ "${PKG_VERSION}" == *"-"* ]] || [[ "${TAG_NAME}" == *"-"* ]]; then
             DIST_TAG="next"
           else
             DIST_TAG="latest"
@@ -139,7 +146,7 @@ jobs:
             echo "::notice::dry_run=true — running simulation only; NO packages will be uploaded to GitHub Packages."
           fi
 
-          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          OWNER_LOWER="$(echo "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')"
           npm config set "@${OWNER_LOWER}:registry" "https://npm.pkg.github.com"
 
           node scripts/prepare-github-packages.mjs \
@@ -149,35 +156,44 @@ jobs:
             ${DRY_FLAG}
 
           {
-            echo "## GitHub Packages Publish Summary"
+            echo "## GitHub Packages Publish Summary (v${PKG_VERSION})"
             echo ""
             if [ "${IS_DRY_RUN}" = "true" ]; then
               echo "> **Mode:** \`DRY RUN\` (simulasi — tidak ada paket yang di-upload. Untuk publish sungguhan, jalankan ulang tanpa mencentang \`dry_run\`)."
             else
-              echo "> **Mode:** \`LIVE PUBLISH\` (25 paket \`@${OWNER_LOWER}/*\` telah di-publish ke \`https://npm.pkg.github.com\` dengan tag \`${DIST_TAG}\`)."
+              echo "> **Mode:** \`LIVE PUBLISH\` (25 paket \`@${OWNER_LOWER}/*@${PKG_VERSION}\` telah di-publish ke \`https://npm.pkg.github.com\` dengan tag \`${DIST_TAG}\`)."
             fi
             echo ""
-            echo "- **Repository:** \`${{ github.repository }}\`"
+            echo "- **Version:** \`v${PKG_VERSION}\`"
+            echo "- **Repository:** \`${REPO_FULL}\`"
             echo "- **npm Scope:** \`@${OWNER_LOWER}/*\`"
             echo "- **Dist-Tag:** \`${DIST_TAG}\`"
-            echo "- **Repo Packages:** https://github.com/${{ github.repository }}/packages"
+            echo "- **Repo Packages:** https://github.com/${REPO_FULL}/packages"
             echo "- **Owner/Org Packages:** https://github.com/orgs/${OWNER_LOWER}/packages"
           } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Download packed tarballs for GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') && (github.event_name != 'workflow_dispatch' || inputs.attach_release_tarballs)
+        if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.dry_run != true && inputs.attach_release_tarballs == true))
         uses: actions/download-artifact@v7
         with:
           name: github-packages-tarballs
           path: dist-packages
 
-      - name: Create/Update GitHub Release with CHANGELOG.md, .tgz tarballs & SHA256SUMS.txt
-        if: startsWith(github.ref, 'refs/tags/v') && (github.event_name != 'workflow_dispatch' || inputs.attach_release_tarballs)
+      - name: Create/Update GitHub Release with CHANGELOG.md, commits, .tgz tarballs & SHA256SUMS.txt
+        if: (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.dry_run != true && inputs.attach_release_tarballs == true))
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REF: ${{ github.ref }}
         run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          TAG_FLAG=""
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_FLAG="--no-push-tag"
+          fi
           node scripts/github-release.mjs \
             --publish \
-            --no-push-tag \
+            ${TAG_FLAG} \
             --assets-dir dist-packages

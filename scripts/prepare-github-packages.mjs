@@ -250,6 +250,19 @@ export async function packGithubPackagesBundle({
   };
 }
 
+async function isVersionPublishedOnRegistry({ name, version, registry, cwd }) {
+  try {
+    const { stdout } = await execFileAsync(
+      'npm',
+      ['view', `${name}@${version}`, 'version', '--registry', registry],
+      { cwd },
+    );
+    return stdout.trim() === version;
+  } catch {
+    return false;
+  }
+}
+
 export async function publishPackagesToGithub({
   rootDir = process.cwd(),
   registry = DEFAULT_REGISTRY,
@@ -263,6 +276,32 @@ export async function publishPackagesToGithub({
     const dir = TOPOLOGICAL_PUBLISH_ORDER[i];
     const pkgDir = path.join(rootDir, 'packages', dir);
     const manifest = JSON.parse(await fs.readFile(path.join(pkgDir, 'package.json'), 'utf8'));
+
+    if (!dryRun) {
+      const alreadyExists = await isVersionPublishedOnRegistry({
+        name: manifest.name,
+        version: manifest.version,
+        registry,
+        cwd: rootDir,
+      });
+      if (alreadyExists) {
+        console.error(
+          `[skip ${i + 1}/${total}] ${manifest.name}@${manifest.version} already exists on ${registry}`,
+        );
+        results.push({
+          dir,
+          name: manifest.name,
+          version: manifest.version,
+          registry,
+          tag,
+          dryRun,
+          status: 'skipped',
+          stdout: '',
+          stderr: '',
+        });
+        continue;
+      }
+    }
 
     const args = [
       'publish',
@@ -289,6 +328,7 @@ export async function publishPackagesToGithub({
       registry,
       tag,
       dryRun,
+      status: dryRun ? 'dry-run' : 'published',
       stdout: stdout.trim(),
       stderr: stderr.trim(),
     });

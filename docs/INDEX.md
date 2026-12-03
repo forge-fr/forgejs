@@ -2,6 +2,7 @@
 
 - [Documentation Overview](./README.md)
 - [Step-by-Step Modular Backend Tutorial (9 Steps)](./tutorials/playground-backend.md)
+- [Deploy-Ready Starter Templates Matrix (6 Starters)](../examples/README.md)
 - [Playground Backend API Example (Node.js & Edge)](../examples/playground/README.md)
 - [Modular Backend Example](../examples/modular-backend/README.md)
 - [Reproducible Benchmarks (Node.js & Bun)](../benchmarks/RESULTS.md)

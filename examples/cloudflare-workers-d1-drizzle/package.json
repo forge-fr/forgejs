@@ -1,0 +1,32 @@
+{
+  "name": "@forge-example/cloudflare-workers-d1-drizzle",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply forge-notes-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply forge-notes-db --remote",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@forge-fr/cache": "^1.1.0",
+    "@forge-fr/core": "^1.1.0",
+    "@forge-fr/database": "^1.1.0",
+    "@forge-fr/drizzle": "^1.1.0",
+    "@forge-fr/edge": "^1.1.0",
+    "@forge-fr/http": "^1.1.0",
+    "@forge-fr/logger": "^1.1.0",
+    "@forge-fr/security": "^1.1.0",
+    "@forge-fr/storage": "^1.1.0",
+    "@forge-fr/validation": "^1.1.0",
+    "drizzle-orm": "^0.41.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250401.0",
+    "typescript": "^5.8.0",
+    "wrangler": "^4.0.0"
+  }
+}

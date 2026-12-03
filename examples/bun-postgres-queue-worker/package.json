@@ -1,0 +1,30 @@
+{
+  "name": "@forge-example/bun-postgres-queue-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:api": "bun --watch src/server.ts",
+    "dev:worker": "bun --watch src/worker.ts",
+    "start:api": "bun run src/server.ts",
+    "start:worker": "bun run src/worker.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@forge-fr/bun": "^1.1.0",
+    "@forge-fr/config": "^1.1.0",
+    "@forge-fr/core": "^1.1.0",
+    "@forge-fr/database": "^1.1.0",
+    "@forge-fr/http": "^1.1.0",
+    "@forge-fr/mail": "^1.1.0",
+    "@forge-fr/queue": "^1.1.0",
+    "@forge-fr/security": "^1.1.0",
+    "@forge-fr/validation": "^1.1.0",
+    "postgres": "^3.4.5",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.8.0"
+  }
+}

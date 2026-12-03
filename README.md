@@ -88,8 +88,16 @@ assert.deepEqual(await created.json(), {
 await client.close();
 ```
 
-### Runnable Examples
+### Runnable Examples & Deploy-Ready Starters
 
+Browse the full starter matrix in [`examples/README.md`](./examples/README.md):
+
+- [Node.js Docker API (`examples/node-docker-api`)](./examples/node-docker-api/README.md) — 3-stage non-root Alpine `Dockerfile`, `docker-compose.yml`, `/healthz` & `/readyz`, OpenAPI 3.1 + Swagger UI
+- [Cloudflare Workers + D1 + Drizzle + KV + R2 (`examples/cloudflare-workers-d1-drizzle`)](./examples/cloudflare-workers-d1-drizzle/README.md) — Zero-`node:*` Edge API with D1 SQL migrations, KV read-through cache, and R2 uploads
+- [Bun + PostgreSQL + Queue Worker (`examples/bun-postgres-queue-worker`)](./examples/bun-postgres-queue-worker/README.md) — Dedicated API + Postgres `SKIP LOCKED` background worker containers on Bun `1.4` with automated mail receipts
+- [Horizontal Realtime Chat Cluster (`examples/realtime-chat-cluster`)](./examples/realtime-chat-cluster/README.md) — Multi-node pub/sub fan-out, TTL-leased presence, Docker Compose cluster, and Cloudflare Hibernation Durable Objects
+- [Production SaaS Webhooks & Mailer (`examples/production-saas-webhooks-mail`)](./examples/production-saas-webhooks-mail/README.md) — Standard Webhooks HMAC raw-body verification, replay protection, and Resend → Postmark failover mail templates
+- [AI Streaming + End-to-End Typed RPC (`examples/ai-streaming-rpc-fullstack`)](./examples/ai-streaming-rpc-fullstack/README.md) — Unified AI SSE, AI Data Stream v1, OpenAI-compatible SSE, bounded tool loop, and typed `@forge-fr/client` (Node Docker + Cloudflare Workers)
 - [Playground Backend API (Node.js & Cloudflare Workers)](./examples/playground/README.md) — Production-style multi-tenant backend powering the live Playground API (`auth`, `security`, `tasks`, `attachments`, `webhooks`, `realtime`, `system`) on `@forge-fr/node` and `@forge-fr/edge`
 - [Modular Multi-Tenant Backend](./examples/modular-backend/README.md) — Core multi-tenant backend modules (`src/` layout) on Node.js
 - [Quick Start Minimal Server](./examples/quick-start/README.md) — Minimal HTTP routing + Zod schema validation

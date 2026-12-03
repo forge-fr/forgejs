@@ -1,0 +1,18 @@
+services:
+  node-a:
+    build: .
+    environment:
+      NODE_ID: node-a
+      PORT: 3001
+    ports:
+      - '3001:3001'
+    restart: unless-stopped
+
+  node-b:
+    build: .
+    environment:
+      NODE_ID: node-b
+      PORT: 3002
+    ports:
+      - '3002:3002'
+    restart: unless-stopped

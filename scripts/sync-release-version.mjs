@@ -176,6 +176,33 @@ export async function syncReleaseVersion({
     }
   }
 
+  // 1b. Synchronize internal scope dependency ranges across examples/*/package.json if present
+  const examplesDir = path.join(rootDir, 'examples');
+  if (await fileExists(examplesDir)) {
+    const exampleEntries = await fs.readdir(examplesDir, { withFileTypes: true });
+    for (const entry of exampleEntries) {
+      if (!entry.isDirectory()) continue;
+      const exManifestPath = path.join(examplesDir, entry.name, 'package.json');
+      if (!(await fileExists(exManifestPath))) continue;
+      const raw = await fs.readFile(exManifestPath, 'utf8');
+      const parsed = JSON.parse(raw);
+      for (const depField of ['dependencies', 'peerDependencies', 'optionalDependencies', 'devDependencies']) {
+        const deps = parsed[depField];
+        if (!deps || typeof deps !== 'object') continue;
+        for (const depName of Object.keys(deps)) {
+          if (depName.startsWith(`${scope}/`)) {
+            deps[depName] = `^${targetVersion}`;
+          }
+        }
+      }
+      const serialized = `${JSON.stringify(parsed, null, 2)}\n`;
+      if (serialized !== raw) {
+        await fs.writeFile(exManifestPath, serialized, 'utf8');
+        updatedFiles.push(`examples/${entry.name}/package.json`);
+      }
+    }
+  }
+
   // 2. Synchronize root monorepo package.json version (only for public monorepo manifest)
   const rootPkgPath = path.join(rootDir, 'package.json');
   if (await fileExists(rootPkgPath)) {

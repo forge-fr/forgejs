@@ -84,6 +84,7 @@ export function buildGithubReleaseNotes({
   scope,
   changelogBody,
   previousVersion = null,
+  commits = [],
   packages = TOPOLOGICAL_PUBLISH_ORDER,
 }) {
   const tag = `v${version}`;
@@ -126,6 +127,15 @@ export function buildGithubReleaseNotes({
     '',
   ];
 
+  if (Array.isArray(commits) && commits.length > 0) {
+    sections.push(
+      previousVersion ? `### Commits Since \`v${previousVersion}\`` : '### Recent Commits',
+      '',
+      ...commits,
+      '',
+    );
+  }
+
   if (previousVersion) {
     sections.push(
       `**Full Changelog:** [\`v${previousVersion}...${tag}\`](${repoUrl}/compare/v${previousVersion}...${tag})`,
@@ -145,21 +155,66 @@ function commandExists(cmd) {
   }
 }
 
+function collectCommitsSinceTag({ rootDir, previousVersion, maxCommits = 30 }) {
+  try {
+    const revRange = previousVersion ? `v${previousVersion}..HEAD` : 'HEAD';
+    const args = ['log', revRange, '--no-merges', `-n`, String(maxCommits), '--pretty=format:- %s (`%h`)'];
+    const raw = execFileSync('git', args, {
+      cwd: rootDir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (!raw) return [];
+    return raw
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 function ensureGitTag({ rootDir, tag, message, pushTag = true }) {
-  const existingTags = execFileSync('git', ['tag', '--list', tag], {
+  const headSha = execFileSync('git', ['rev-parse', 'HEAD'], {
     cwd: rootDir,
     encoding: 'utf8',
   }).trim();
 
-  if (!existingTags) {
-    execFileSync('git', ['tag', '-a', tag, '-m', message], {
+  let existingTagSha = '';
+  try {
+    existingTagSha = execFileSync('git', ['rev-list', '-n', '1', tag], {
       cwd: rootDir,
-      stdio: 'inherit',
-    });
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    existingTagSha = '';
+  }
+
+  const tagNeedsUpdate = !existingTagSha || (pushTag && existingTagSha !== headSha);
+  if (tagNeedsUpdate) {
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=github-actions[bot]',
+        '-c',
+        'user.email=41898282+github-actions[bot]@users.noreply.github.com',
+        'tag',
+        '-fa',
+        tag,
+        '-m',
+        message,
+      ],
+      {
+        cwd: rootDir,
+        stdio: 'inherit',
+      },
+    );
   }
 
   if (pushTag) {
-    execFileSync('git', ['push', 'origin', tag], {
+    execFileSync('git', ['push', '--force', 'origin', `refs/tags/${tag}`], {
       cwd: rootDir,
       stdio: 'inherit',
     });
@@ -284,6 +339,11 @@ export async function publishGithubRelease({
     }
   }
 
+  const commits = collectCommitsSinceTag({
+    rootDir,
+    previousVersion,
+  });
+
   const notes = buildGithubReleaseNotes({
     version: resolvedVersion,
     owner: resolvedOwner,
@@ -291,6 +351,7 @@ export async function publishGithubRelease({
     scope,
     changelogBody,
     previousVersion,
+    commits,
     packages: TOPOLOGICAL_PUBLISH_ORDER,
   });
 

@@ -162,6 +162,7 @@ export async function runDualRelease({
     distTag: resolvedTag,
     dryRun,
     npm: [],
+    npmWarning: null,
     githubPackages: [],
     bundle: null,
     githubRelease: null,
@@ -173,19 +174,35 @@ export async function runDualRelease({
 
   if (publishNpm) {
     if (!dryRun && !npmToken && !useOidcProvenance) {
-      throw new Error(
-        'Cannot publish to npm: configure NPM_TOKEN secret or enable npm Trusted Publishing (OIDC).',
-      );
+      const msg =
+        'Skipped public npm publish: configure NPM_TOKEN secret or npm Trusted Publishing (OIDC) to enable npmjs.org publishing.';
+      if (!publishGithub) {
+        throw new Error(msg);
+      }
+      console.error(`::warning::${msg}`);
+      summary.npmWarning = msg;
+    } else {
+      try {
+        summary.npm = await publishToRegistry({
+          rootDir,
+          registry: NPM_REGISTRY,
+          token: npmToken,
+          scope,
+          distTag: resolvedTag,
+          provenance: useOidcProvenance,
+          dryRun,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (!publishGithub) {
+          throw err;
+        }
+        console.error(
+          `::warning::Public npm publish failed (${msg}). Continuing to publish v${version} to GitHub Packages and create GitHub Release.`,
+        );
+        summary.npmWarning = msg;
+      }
     }
-    summary.npm = await publishToRegistry({
-      rootDir,
-      registry: NPM_REGISTRY,
-      token: npmToken,
-      scope,
-      distTag: resolvedTag,
-      provenance: useOidcProvenance,
-      dryRun,
-    });
   }
 
   if (publishGithub) {
@@ -217,6 +234,22 @@ export async function runDualRelease({
       publish: !dryRun,
       dryRun,
     });
+  }
+
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const publishedNpmCount = summary.npm.filter((r) => r.status === 'published').length;
+    const publishedGhCount = summary.githubPackages.filter((r) => r.status === 'published').length;
+    const skippedGhCount = summary.githubPackages.filter((r) => r.status === 'skipped').length;
+    const lines = [
+      `## ForgeJS Release Summary (\`v${version}\`)`,
+      '',
+      `- **Version:** \`${version}\` (\`${resolvedTag}\`)`,
+      `- **npm:** ${summary.npmWarning ? `Warning (${summary.npmWarning})` : `${publishedNpmCount} published`}`,
+      `- **GitHub Packages:** ${publishedGhCount} published, ${skippedGhCount} already published`,
+      ...(summary.githubRelease ? [`- **GitHub Release:** ${summary.githubRelease.releaseUrl}`] : []),
+      '',
+    ].join('\n');
+    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, lines, 'utf8');
   }
 
   return summary;
