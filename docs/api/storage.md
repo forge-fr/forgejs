@@ -2,7 +2,7 @@
 
 > Storage adapters for Memory, jailed local folders, S3-compatible buckets, and Cloudflare R2 bindings with MIME allowlists, magic-byte checks, and signed URLs.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Infrastructure
 - **Category**: infrastructure
 - **Tarball**: 22.5 kB (36 files)

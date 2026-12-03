@@ -4,7 +4,7 @@
 
 - **Section**: Getting Started
 - **Packages**: @forge-fr/http, @forge-fr/validation, @forge-fr/node, @forge-fr/bun, @forge-fr/edge
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Updated**: 2026-11-27
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/getting-started/quick-start
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/getting-started/quick-start.md

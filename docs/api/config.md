@@ -2,7 +2,7 @@
 
 > Strongly typed environment and .env configuration validated with Zod, Valibot, or Standard Schema v1, with automatic secret redaction and Edge-safe loaders.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Framework Core
 - **Category**: core
 - **Tarball**: 12.4 kB (28 files)

@@ -4,7 +4,7 @@
 
 - **Section**: Database & Data Access
 - **Packages**: @forge-fr/database, @forge-fr/drizzle
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Updated**: 2026-12-03
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/database/edge-and-multi-engine
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/database/edge-and-multi-engine.md

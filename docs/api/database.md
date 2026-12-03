@@ -2,7 +2,7 @@
 
 > Multi-engine database adapters for PostgreSQL, SQLite/Turso, Cloudflare D1, MySQL/PlanetScale, and Neon HTTP, with UnitOfWork, cross-engine error mapping, and SQL migrations.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Adapter Layer
 - **Category**: database
 - **Tarball**: 17.9 kB (28 files)

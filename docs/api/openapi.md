@@ -2,7 +2,7 @@
 
 > Auto-discovers OpenAPI 3.1 specs from validatedHandler() and validatedOpenApiHandler() (Zod v3/v4, Valibot, Standard Schema), with multipart/binary schemas and guarded Swagger UI.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Adapter Layer
 - **Category**: validation
 - **Tarball**: 17.5 kB (36 files)

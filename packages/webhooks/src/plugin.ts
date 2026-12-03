@@ -37,7 +37,7 @@ export function createWebhooksPlugin(
 ): ForgePlugin<WebhooksPluginConfig, WebhooksPluginConfig> {
   return definePlugin<WebhooksPluginConfig, WebhooksPluginConfig>({
     name: options.name ?? '@forge-fr/webhooks',
-    version: options.version ?? '1.0.0',
+    version: options.version ?? '1.1.0',
     forgeVersion: options.forgeVersion ?? '^1.0.0',
     capabilities: ['di:register'],
 

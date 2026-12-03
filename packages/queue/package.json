@@ -1,6 +1,6 @@
 {
   "name": "@forge-fr/queue",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Background job queue contract, exponential retry & backoff policies, idempotency keys, dead-letter queue, per-job timeouts, graceful worker draining, and ForgeJS plugin.",
   "type": "module",
   "sideEffects": false,
@@ -37,7 +37,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@forge-fr/core": "^1.0.0"
+    "@forge-fr/core": "^1.1.0"
   },
   "scripts": {
     "build": "tsc -b tsconfig.json",

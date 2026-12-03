@@ -2,7 +2,7 @@
 
 > Edge Fetch adapter for Cloudflare Workers, Deno, and serverless isolates with zero Node or Bun globals plus background task helpers.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Adapter Layer
 - **Category**: runtime
 - **Tarball**: 8.8 kB (12 files)

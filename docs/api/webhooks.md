@@ -2,7 +2,7 @@
 
 > Edge-safe inbound webhook verification (Standard Webhooks, Stripe, GitHub, HMAC), replay/idempotency guards, and SSRF-protected outbound webhook delivery with retry backoff.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Infrastructure
 - **Category**: infrastructure
 - **Tarball**: 12.4 kB (28 files)

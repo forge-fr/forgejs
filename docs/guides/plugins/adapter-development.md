@@ -4,7 +4,7 @@
 
 - **Section**: Plugins & Extensions
 - **Packages**: @forge-fr/http, @forge-fr/database, @forge-fr/testing
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Updated**: 2026-11-27
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/plugins/adapter-development
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/plugins/adapter-development.md

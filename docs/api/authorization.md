@@ -2,7 +2,7 @@
 
 > Role-based (RBAC) and attribute-based (ABAC) access control, resource ownership checks (string | number IDs, custom error messages), tenant isolation guards, and service-level authorizers.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Adapter Layer
 - **Category**: security
 - **Tarball**: 19.2 kB (40 files)

@@ -1,4 +1,4 @@
-# ForgeJS (`@forge-fr/*` · `v1.0.0`)
+# ForgeJS (`@forge-fr/*` · `v1.1.0`)
 
 [![CI](https://github.com/forge-fr/forgejs/actions/workflows/ci.yml/badge.svg)](https://github.com/forge-fr/forgejs/actions/workflows/ci.yml)
 [![Release](https://github.com/forge-fr/forgejs/actions/workflows/release.yml/badge.svg)](https://github.com/forge-fr/forgejs/actions/workflows/release.yml)

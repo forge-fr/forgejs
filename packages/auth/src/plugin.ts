@@ -95,7 +95,7 @@ export function createAuthPlugin(
 ): ForgePlugin<AuthPluginConfig, AuthPluginConfig> {
   return definePlugin<AuthPluginConfig, AuthPluginConfig>({
     name: options.name ?? '@forge-fr/auth',
-    version: options.version ?? '1.0.0',
+    version: options.version ?? '1.1.0',
     forgeVersion: options.forgeVersion ?? '^0.1.0 || ^1.0.0-rc.1 || ^1.0.0',
     capabilities: ['di:register'],
 

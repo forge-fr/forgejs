@@ -1,6 +1,6 @@
 {
   "name": "@forge-fr/client",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-dependency End-to-End Type-Safe RPC Client, typed route builder, and shared API contract utilities for ForgeJS across browsers, Node.js, Bun, and Edge runtimes.",
   "license": "MIT",
   "type": "module",

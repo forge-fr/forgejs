@@ -1,6 +1,6 @@
 {
   "name": "@forge-fr/core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Runtime-agnostic core engine for ForgeJS — structured errors, redacting logger abstraction, immutable configuration, typed event dispatcher, and deterministic hook registry.",
   "license": "MIT",
   "type": "module",

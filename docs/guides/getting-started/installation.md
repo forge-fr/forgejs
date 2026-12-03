@@ -4,7 +4,7 @@
 
 - **Section**: Getting Started
 - **Packages**: @forge-fr/core, @forge-fr/http, @forge-fr/node, @forge-fr/bun, @forge-fr/cli
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Updated**: 2026-11-27
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/getting-started/installation
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/getting-started/installation.md
@@ -18,7 +18,7 @@
 
 > **TIP: Installing @forge-fr/* from npm or GitHub Packages**
 >
-> All 25 @forge-fr/* packages (v1.0.0) are published under the @forge-fr/* scope for public npm (registry.npmjs.org) and mirrored on GitHub Packages (npm.pkg.github.com).
+> All 25 @forge-fr/* packages (v1.1.0) are published under the @forge-fr/* scope for public npm (registry.npmjs.org) and mirrored on GitHub Packages (npm.pkg.github.com).
 
 ## Install packages or scaffold with CLI
 

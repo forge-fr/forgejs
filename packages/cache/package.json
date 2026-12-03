@@ -1,6 +1,6 @@
 {
   "name": "@forge-fr/cache",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Cache abstraction with bounded in-memory LRU, single-flight stampede protection, tag invalidation, prototype-safe serialization, Redis (ioredis), Cloudflare Workers KV, Upstash Redis HTTP REST adapters, and ForgeJS plugin.",
   "type": "module",
   "sideEffects": false,
@@ -39,7 +39,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@forge-fr/core": "^1.0.0"
+    "@forge-fr/core": "^1.1.0"
   },
   "peerDependencies": {
     "ioredis": ">=5.0.0 || >=6.0.0"

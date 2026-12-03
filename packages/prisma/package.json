@@ -1,6 +1,6 @@
 {
   "name": "@forge-fr/prisma",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Prisma ORM adapter and ForgeJS plugin managing PrismaClient connect/disconnect lifecycle, health probes, transactions, and Prisma error normalization.",
   "license": "MIT",
   "type": "module",
@@ -48,8 +48,8 @@
     "clean": "rm -rf dist tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "@forge-fr/core": "^1.0.0",
-    "@forge-fr/database": "^1.0.0"
+    "@forge-fr/core": "^1.1.0",
+    "@forge-fr/database": "^1.1.0"
   },
   "peerDependencies": {
     "@prisma/client": ">=5.0.0 || >=6.0.0 || >=7.0.0"

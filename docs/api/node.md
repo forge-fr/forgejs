@@ -2,7 +2,7 @@
 
 > Node.js HTTP server adapter with fast direct request handling, toNodeHandler/createNodeMiddleware Express & Vite bridges, native WebSocket upgrades, and clean shutdown on SIGINT/SIGTERM.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Adapter Layer
 - **Category**: runtime
 - **Tarball**: 22.6 kB (20 files)

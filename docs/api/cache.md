@@ -2,7 +2,7 @@
 
 > LRU memory, Redis, Cloudflare KV, and Upstash Redis HTTP cache adapters with stampede-safe getOrSet, tag invalidation, prefix clearing, and key validation.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Infrastructure
 - **Category**: infrastructure
 - **Tarball**: 13.2 kB (32 files)

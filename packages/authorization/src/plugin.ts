@@ -29,7 +29,7 @@ export function createAuthorizationPlugin(
 ): ForgePlugin<AuthorizationPluginConfig, AuthorizationPluginConfig> {
   return definePlugin<AuthorizationPluginConfig, AuthorizationPluginConfig>({
     name: options.name ?? '@forge-fr/authorization',
-    version: options.version ?? '1.0.0',
+    version: options.version ?? '1.1.0',
     forgeVersion: options.forgeVersion ?? '^0.1.0 || ^1.0.0-rc.1 || ^1.0.0',
     capabilities: ['di:register'],
 

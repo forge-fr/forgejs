@@ -26,7 +26,7 @@ export function createAiPlugin(
 ): ForgePlugin<AiStreamDefaults, AiStreamDefaults> {
   return definePlugin<AiStreamDefaults, AiStreamDefaults>({
     name: options.name ?? '@forge-fr/ai',
-    version: options.version ?? '1.0.0',
+    version: options.version ?? '1.1.0',
     forgeVersion: options.forgeVersion ?? '^1.0.0',
     capabilities: ['di:register'],
 

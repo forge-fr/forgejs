@@ -2,7 +2,7 @@
 
 > Edge-native AI streaming protocol primitives: Text, SSE, AI Data Stream v1, and OpenAI-compatible responses, zero-dep Gemini/OpenAI/Anthropic SSE parsers, structured JSON, and tool loops.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Infrastructure
 - **Category**: infrastructure
 - **Tarball**: 12.1 kB (24 files)

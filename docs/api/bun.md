@@ -2,7 +2,7 @@
 
 > Bun server adapter powered by Bun.serve() with native routes static-route dispatch (staticRoutes: true default), WebSockets, in-flight request draining, and graceful shutdown.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Adapter Layer
 - **Category**: runtime
 - **Tarball**: 11.9 kB (16 files)

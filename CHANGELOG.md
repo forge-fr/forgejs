@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-03
+
 ### Documentation Hygiene, Website & Repo Status Reconciliation
 - **Single Source of Truth Across All 25 Packages & 15 Official Plugins:** Reconciled `README.md`, `CHANGELOG.md`, `docs/README.md`, `IMPLEMENTATION_STATUS.md`, `TEST_RESULTS.md`, `KNOWN_ISSUES.md`, `DOCUMENTATION_STATUS.md`, `WEBSITE_IMPLEMENTATION_STATUS.md`, website SEO/metadata/pages, `public/llms*.txt`, and packaging test suites (`tests/packaging/github-{packages,sync}.test.ts`) to reflect all 25 `@forge-fr/*` packages (`20/25` zero third-party runtime deps), `75/75` architecture boundary checks, and 6 deploy-ready starter templates in `examples/`.
 - **Website Showcase Updates:** Added Deploy-Ready Starter Templates (`examples/`) cards on `/ecosystem`, updated Core Capabilities & Architecture Layers on the landing page for `@forge-fr/client`, multi-engine Edge DB/Cache/Storage, horizontal Realtime scaling, and `@forge-fr/webhooks`/`@forge-fr/mail`/`@forge-fr/ai`, and refreshed `/llms.txt` & `/llms-full.txt`.

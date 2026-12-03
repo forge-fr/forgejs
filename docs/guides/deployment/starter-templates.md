@@ -4,7 +4,7 @@
 
 - **Section**: Testing & Production
 - **Packages**: @forge-fr/http, @forge-fr/node, @forge-fr/bun, @forge-fr/edge
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Updated**: 2026-12-03
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/deployment/starter-templates
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/deployment/starter-templates.md

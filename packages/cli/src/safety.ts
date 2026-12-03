@@ -209,7 +209,7 @@ export function resolvePluginPackageSpec(rawPlugin: string): {
   if (official) {
     return {
       packageName: official,
-      versionRange: '^1.0.0',
+      versionRange: '^1.1.0',
       isOfficial: true,
     };
   }

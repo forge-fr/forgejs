@@ -4,7 +4,7 @@
 
 - **Section**: Advanced Features
 - **Packages**: @forge-fr/ai, @forge-fr/http, @forge-fr/client
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Updated**: 2026-12-03
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/advanced/ai-streaming
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/advanced/ai-streaming.md

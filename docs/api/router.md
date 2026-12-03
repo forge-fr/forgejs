@@ -2,7 +2,7 @@
 
 > Zero-dependency URL router with instant static path lookup, typed parameter patterns, wildcards, route groups, and automatic HEAD/405 responses.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Framework Core
 - **Category**: core
 - **Tarball**: 16.4 kB (24 files)

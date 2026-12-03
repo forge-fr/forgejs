@@ -4,7 +4,7 @@
 
 - **Section**: Core Concepts
 - **Packages**: @forge-fr/core, @forge-fr/http
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/concepts/error-handling
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/concepts/error-handling.md

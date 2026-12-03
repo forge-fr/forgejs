@@ -2,7 +2,7 @@
 
 > App startup lifecycle (prepare/start), typed service container, isolated modules with controllers/metadata, permission-checked plugins, config, interface-friendly EventDispatcher, errors, secrets, and health checks.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Framework Core
 - **Category**: core
 - **Tarball**: 50.5 kB (56 files)

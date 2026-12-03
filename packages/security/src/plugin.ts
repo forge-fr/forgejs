@@ -56,7 +56,7 @@ export function createSecurityPlugin(
 ): ForgePlugin<SecurityPluginConfig, SecurityPluginConfig> {
   return definePlugin<SecurityPluginConfig, SecurityPluginConfig>({
     name: options.name ?? '@forge-fr/security',
-    version: options.version ?? '1.0.0',
+    version: options.version ?? '1.1.0',
     forgeVersion: options.forgeVersion ?? '^0.1.0 || ^1.0.0-rc.1 || ^1.0.0',
     capabilities: ['di:register'],
 

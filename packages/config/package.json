@@ -1,6 +1,6 @@
 {
   "name": "@forge-fr/config",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Typed configuration and environment validation for ForgeJS using Standard Schema (Zod, Valibot, ArkType) with .env parsing, Edge env bindings, secret-safe diagnostics, and DI plugin integration.",
   "license": "MIT",
   "type": "module",
@@ -57,7 +57,7 @@
     "clean": "rm -rf dist tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "@forge-fr/core": "^1.0.0",
+    "@forge-fr/core": "^1.1.0",
     "@standard-schema/spec": "^1.1.0"
   },
   "peerDependencies": {

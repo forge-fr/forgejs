@@ -11,7 +11,7 @@ import {
 import { CliError } from './errors.js';
 import type { CliExecutionContext, CliResult } from './types.js';
 
-const CLI_VERSION = '1.0.0';
+const CLI_VERSION = '1.1.0';
 
 export async function runCli(
   argv: readonly string[],

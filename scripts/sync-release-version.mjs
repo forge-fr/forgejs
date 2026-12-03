@@ -254,6 +254,29 @@ export async function syncReleaseVersion({
     updatedFiles.push('README.md');
   }
 
+  // 6b. Synchronize website version metadata (`SITE_CONFIG.version` & `index.html` JSON-LD) if present
+  if (
+    await replaceIfChanged(path.join(rootDir, 'src', 'website', 'data', 'siteConfig.ts'), (src) =>
+      src.replace(
+        /(version:\s*)'\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?'/,
+        `$1'${targetVersion}'`,
+      ),
+    )
+  ) {
+    updatedFiles.push('src/website/data/siteConfig.ts');
+  }
+
+  if (
+    await replaceIfChanged(path.join(rootDir, 'index.html'), (html) =>
+      html.replace(
+        /("softwareVersion":\s*")\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(")/,
+        `$1${targetVersion}$2`,
+      ),
+    )
+  ) {
+    updatedFiles.push('index.html');
+  }
+
   // 7. Promote root CHANGELOG.md from [Unreleased] or Changesets package CHANGELOG.md
   const rootChangelogPath = path.join(rootDir, 'CHANGELOG.md');
   if (await fileExists(rootChangelogPath)) {

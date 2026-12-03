@@ -88,6 +88,6 @@
 
 - [Contributing](./guides/community/contributing.md) — How the monorepo is organized, coding and boundary rules, and how to run the full test and doc checks before a PR.
 - [Plugin Author Guide](./guides/community/plugin-author-guide.md) — Checklist for publishing clean, ESM-only ForgeJS plugins with safe permissions, peer dependencies, and verified tarballs.
-- [Release & Versioning](./guides/community/release-and-versioning.md) — Semantic Versioning across all 25 @forge-fr/* packages, what shipped in v1.0.0 General Availability, and how public npm and GitHub Packages releases run.
+- [Release & Versioning](./guides/community/release-and-versioning.md) — Semantic Versioning with Changesets across all 25 @forge-fr/* packages, what shipped in v1.1.0, and how public npm, GitHub Packages, and GitHub Releases run automatically.
 - [Frequently Asked Questions](./guides/community/faq.md) — Straight answers on runtime support, database ORMs, typed tokens vs. decorators, security boundaries, and benchmarks.
 

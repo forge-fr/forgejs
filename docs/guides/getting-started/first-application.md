@@ -4,7 +4,7 @@
 
 - **Section**: Getting Started
 - **Packages**: @forge-fr/core, @forge-fr/http, @forge-fr/validation, @forge-fr/security, @forge-fr/node
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Updated**: 2026-11-27
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/getting-started/first-application
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/getting-started/first-application.md

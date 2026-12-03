@@ -1,6 +1,6 @@
 {
   "name": "@forge-fr/edge",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "WinterCG Edge runtime adapter and deployment handlers for ForgeJS (Cloudflare Workers, Deno, Vercel Edge, and standard Fetch runtimes).",
   "license": "MIT",
   "type": "module",
@@ -48,7 +48,7 @@
     "clean": "rm -rf dist tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "@forge-fr/http": "^1.0.0"
+    "@forge-fr/http": "^1.1.0"
   },
   "publishConfig": {
     "access": "public",

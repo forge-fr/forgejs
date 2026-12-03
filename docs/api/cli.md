@@ -2,7 +2,7 @@
 
 > Zero-dependency forge CLI to scaffold new apps, generate full CRUD resources/modules/schemas/repositories/services/controllers, add official plugins, and run doctor checks.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Tooling / CLI
 - **Category**: tooling
 - **Tarball**: 20.5 kB (40 files)

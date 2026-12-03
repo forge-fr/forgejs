@@ -2,7 +2,7 @@
 
 > Web-standard HTTP server with typed ContextKey<T>, streaming multipart/binary readers, SSE/WebSocket RealtimeHub with multi-node pub/sub & cluster presence, compression, and ETags.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Framework Core
 - **Category**: core
 - **Tarball**: 52.5 kB (56 files)

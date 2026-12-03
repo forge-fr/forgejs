@@ -2,7 +2,7 @@
 
 > Background job queues, cron/interval createJobScheduler with distributed lease locks, createTransactionalOutbox, and createDurableEventBridge for Memory, Redis, and PostgreSQL.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Infrastructure
 - **Category**: infrastructure
 - **Tarball**: 25.1 kB (40 files)

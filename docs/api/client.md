@@ -2,7 +2,7 @@
 
 > Zero-dependency End-to-End Type-Safe RPC Client, createTypedApp() chained route builder, and schema-first defineContract()/mountContract() helpers for browsers, Node.js, Bun, and Edge.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Tooling / CLI
 - **Category**: tooling
 - **Tarball**: 14.2 kB (24 files)

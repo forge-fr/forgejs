@@ -46,7 +46,7 @@ export function createObservabilityPlugin(
 
   return definePlugin({
     name: '@forge-fr/logger',
-    version: '1.0.0',
+    version: '1.1.0',
     forgeVersion: '^0.1.0 || ^1.0.0-rc.1 || ^1.0.0',
     capabilities: ['di:register', 'health:register'],
     register(ctx) {

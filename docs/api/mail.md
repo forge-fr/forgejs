@@ -2,7 +2,7 @@
 
 > Edge-native transactional mailer with Resend, Postmark, SendGrid, Mailgun, Memory, Console, and Failover transports, CRLF header injection guards, and type-safe HTML/text templates.
 
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Layer**: Infrastructure
 - **Category**: infrastructure
 - **Tarball**: 11.8 kB (24 files)

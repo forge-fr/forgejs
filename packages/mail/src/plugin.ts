@@ -30,7 +30,7 @@ export function createMailPlugin(
 
   return definePlugin<MailPluginConfig, MailPluginConfig>({
     name: options.name ?? '@forge-fr/mail',
-    version: options.version ?? '1.0.0',
+    version: options.version ?? '1.1.0',
     forgeVersion: options.forgeVersion ?? '^1.0.0',
     capabilities: ['di:register'],
 

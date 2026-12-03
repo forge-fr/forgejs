@@ -4,7 +4,7 @@
 
 - **Section**: Advanced Features
 - **Packages**: @forge-fr/core
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/advanced/events-and-hooks
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/advanced/events-and-hooks.md

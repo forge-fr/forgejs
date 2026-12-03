@@ -53,13 +53,13 @@ export function buildProjectTemplateFiles(
   }
 
   const dependencies: Record<string, string> = {
-    [pkgSpec('core')]: '^1.0.0',
-    [pkgSpec('http')]: '^1.0.0',
+    [pkgSpec('core')]: '^1.1.0',
+    [pkgSpec('http')]: '^1.1.0',
     ...(runtime === 'bun'
-      ? { [pkgSpec('bun')]: '^1.0.0' }
+      ? { [pkgSpec('bun')]: '^1.1.0' }
       : runtime === 'edge'
-        ? { [pkgSpec('edge')]: '^1.0.0' }
-        : { [pkgSpec('node')]: '^1.0.0' }),
+        ? { [pkgSpec('edge')]: '^1.1.0' }
+        : { [pkgSpec('node')]: '^1.1.0' }),
   };
 
   if (template === 'api' || template === 'modular') {
@@ -110,7 +110,7 @@ export function buildProjectTemplateFiles(
     scripts,
     dependencies,
     devDependencies: {
-      [pkgSpec('testing')]: '^1.0.0',
+      [pkgSpec('testing')]: '^1.1.0',
       typescript: '^5.8.0',
       ...(runtime === 'node'
         ? { '@types/node': '^22.15.0', tsx: '^4.19.0', vitest: '^3.1.0' }

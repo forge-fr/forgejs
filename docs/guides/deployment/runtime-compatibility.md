@@ -4,7 +4,7 @@
 
 - **Section**: Testing & Production
 - **Packages**: @forge-fr/node, @forge-fr/bun, @forge-fr/edge
-- **Version**: v1.0.0
+- **Version**: v1.1.0
 - **Updated**: 2026-11-28
 - **HTML URL**: https://github.com/forge-fr/forgejs/docs/deployment/runtime-compatibility
 - **Markdown URL**: https://github.com/forge-fr/forgejs/docs/deployment/runtime-compatibility.md
