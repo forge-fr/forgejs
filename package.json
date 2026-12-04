@@ -20,6 +20,7 @@
     "packages:publish:npm": "node scripts/prepare-github-packages.mjs --build --publish --registry https://registry.npmjs.org",
     "packages:prepare:github": "node scripts/prepare-github-packages.mjs --build --verify --pack --out-dir dist-packages",
     "packages:publish:github": "node scripts/prepare-github-packages.mjs --build --publish --registry https://npm.pkg.github.com",
+    "packages:bootstrap-npm": "node scripts/bootstrap-new-npm-packages.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version && node scripts/sync-release-version.mjs",
     "release:sync-version": "node scripts/sync-release-version.mjs",

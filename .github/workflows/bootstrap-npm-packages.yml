@@ -1,0 +1,59 @@
+name: Bootstrap New npm Packages (0.0.0-stage or Direct Publish)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'stage (0.0.0-stage placeholder for OIDC Trusted Publisher) or direct (publish 1.1.0 now)'
+        required: true
+        default: 'stage'
+        type: choice
+        options:
+          - stage
+          - direct
+      include_outdated:
+        description: 'In direct mode, also publish packages whose latest version is behind (e.g. @forge-fr/cli)'
+        required: true
+        default: true
+        type: boolean
+      dry_run:
+        description: 'Dry run only (preview without publishing to npm)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap-npm:
+    name: Bootstrap Unpublished @forge-fr/* Packages on npm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+          scope: '@forge-fr'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Bootstrap unpublished npm packages
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          BOOTSTRAP_MODE: ${{ inputs.mode }}
+          BOOTSTRAP_INCLUDE_OUTDATED: ${{ inputs.include_outdated }}
+          BOOTSTRAP_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          if [ "${BOOTSTRAP_DRY_RUN}" != "true" ] && [ -z "${NPM_TOKEN}" ]; then
+            echo "::error::Secret NPM_TOKEN belum dikonfigurasi. Untuk publish perdana paket baru ke npm (sebelum OIDC Trusted Publisher bisa diaktifkan), tambahkan granular NPM_TOKEN sementara di Settings -> Secrets -> Actions, atau jalankan 'npm login && npm run packages:bootstrap-npm -- --mode stage' dari komputer lokal."
+            exit 1
+          fi
+          node scripts/bootstrap-new-npm-packages.mjs

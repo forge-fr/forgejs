@@ -69,6 +69,7 @@ async function publishToRegistry({
   distTag,
   provenance,
   dryRun,
+  continueOnPackageError = false,
 }) {
   const { npmrcPath, cleanup } = await createTempNpmrc(registry, token, scope);
   const results = [];
@@ -121,14 +122,32 @@ async function publishToRegistry({
       console.error(
         `[publish ${i + 1}/${TOPOLOGICAL_PUBLISH_ORDER.length}] ${name}@${version} -> ${registry} (tag=${distTag}, dryRun=${dryRun})`,
       );
-      await execFileAsync('npm', args, { cwd: rootDir });
-      results.push({
-        dir,
-        name,
-        version,
-        registry,
-        status: dryRun ? 'dry-run' : 'published',
-      });
+      try {
+        await execFileAsync('npm', args, { cwd: rootDir });
+        results.push({
+          dir,
+          name,
+          version,
+          registry,
+          status: dryRun ? 'dry-run' : 'published',
+        });
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : String(err);
+        if (!continueOnPackageError) {
+          throw err;
+        }
+        console.error(
+          `::warning::Failed to publish ${name}@${version} to ${registry}: ${errMsg}. Continuing with remaining packages...`,
+        );
+        results.push({
+          dir,
+          name,
+          version,
+          registry,
+          status: 'failed',
+          error: errMsg,
+        });
+      }
     }
   } finally {
     await cleanup();
@@ -191,7 +210,12 @@ export async function runDualRelease({
           distTag: resolvedTag,
           provenance: useOidcProvenance,
           dryRun,
+          continueOnPackageError: true,
         });
+        const failedNpm = summary.npm.filter((r) => r.status === 'failed');
+        if (failedNpm.length > 0) {
+          summary.npmWarning = `${failedNpm.length} package(s) failed on npm (${failedNpm.map((r) => r.name).join(', ')}). Run 'npm run packages:bootstrap-npm' if these are brand-new packages needing initial publish / Trusted Publisher setup.`;
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         if (!publishGithub) {
@@ -238,15 +262,27 @@ export async function runDualRelease({
 
   if (process.env.GITHUB_STEP_SUMMARY) {
     const publishedNpmCount = summary.npm.filter((r) => r.status === 'published').length;
+    const skippedNpmCount = summary.npm.filter((r) => r.status === 'skipped').length;
+    const failedNpm = summary.npm.filter((r) => r.status === 'failed');
     const publishedGhCount = summary.githubPackages.filter((r) => r.status === 'published').length;
     const skippedGhCount = summary.githubPackages.filter((r) => r.status === 'skipped').length;
     const lines = [
       `## ForgeJS Release Summary (\`v${version}\`)`,
       '',
       `- **Version:** \`${version}\` (\`${resolvedTag}\`)`,
-      `- **npm:** ${summary.npmWarning ? `Warning (${summary.npmWarning})` : `${publishedNpmCount} published`}`,
+      `- **npm:** ${publishedNpmCount} published, ${skippedNpmCount} already published${failedNpm.length > 0 ? `, ${failedNpm.length} failed (${failedNpm.map((r) => `\`${r.name}\``).join(', ')})` : ''}${summary.npmWarning && failedNpm.length === 0 ? ` · Warning: ${summary.npmWarning}` : ''}`,
       `- **GitHub Packages:** ${publishedGhCount} published, ${skippedGhCount} already published`,
       ...(summary.githubRelease ? [`- **GitHub Release:** ${summary.githubRelease.releaseUrl}`] : []),
+      ...(failedNpm.length > 0
+        ? [
+            '',
+            '### Action Required for New npm Packages',
+            ...failedNpm.map(
+              (r) =>
+                `- \`${r.name}\`: Run \`npm run packages:bootstrap-npm -- --mode stage\` (or \`--mode direct\`), then link Trusted Publisher at https://www.npmjs.com/package/${r.name}/access`,
+            ),
+          ]
+        : []),
       '',
     ].join('\n');
     await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, lines, 'utf8');
