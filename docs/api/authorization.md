@@ -15,7 +15,6 @@
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/authorization
 ```
 

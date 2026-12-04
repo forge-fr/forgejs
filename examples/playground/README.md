@@ -1,6 +1,6 @@
 # ForgeJS Playground Backend Example (`@forge-fr/*`)
 
-A complete multi-tenant backend powering the live ForgeJS Playground ([try the interactive demo](https://forgejs.id/playground)), built using only ForgeJS backend packages (no frontend code).
+A complete multi-tenant backend powering the live ForgeJS Playground ([try the interactive demo](https://forgejs.web.id/playground)), built using only ForgeJS backend packages (no frontend code).
 
 ## What Is Inside
 

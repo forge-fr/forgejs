@@ -2,7 +2,7 @@
 
 Every `ts forge-example` code snippet in this documentation (**24 snippets across 10 files**) is type-checked (`tsc --noEmit`) and executed on both **Node.js (`v22.23.5`)** and **Bun (`1.4.4`)** (`48 / 48` verified runs) via `scripts/verify-docs-examples.mjs`.
 
-- **Website & Interactive Playground:** [https://forgejs.id](https://forgejs.id)
+- **Website & Interactive Playground:** [https://forgejs.web.id](https://forgejs.web.id)
 - **Public Repository (`@forge-fr/*`):** [https://github.com/forge-fr/forgejs](https://github.com/forge-fr/forgejs)
 
 ## English Documentation (Primary)

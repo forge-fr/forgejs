@@ -53,7 +53,8 @@ async function checkNpmPackageStatus(pkgName, expectedVersion) {
   };
 }
 
-async function createTempNpmrc(token, scope) {
+async function createTempNpmrc(rawToken, scope) {
+  const token = typeof rawToken === 'string' ? rawToken.trim() : '';
   if (!token) {
     return { npmrcPath: null, cleanup: async () => {} };
   }
@@ -72,7 +73,74 @@ async function createTempNpmrc(token, scope) {
   };
 }
 
-async function publishStagePlaceholder({ pkgDir, manifest, npmrcPath, dryRun }) {
+function buildNpmEnv(npmrcPath) {
+  const env = { ...process.env };
+  if (npmrcPath) {
+    env.NPM_CONFIG_USERCONFIG = npmrcPath;
+  }
+  return env;
+}
+
+function normalizeRepository(repository) {
+  if (!repository || typeof repository !== 'object') {
+    return repository;
+  }
+  const url = typeof repository.url === 'string' ? repository.url.trim() : '';
+  if (url.startsWith('https://') && url.endsWith('.git')) {
+    return { ...repository, url: `git+${url}` };
+  }
+  return repository;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isRateLimitError(err) {
+  const combined = `${err?.stderr ?? ''}\n${err?.stdout ?? ''}\n${err?.message ?? ''}`;
+  return /\bE429\b|\b429\s+Too Many Requests\b|rate limit/i.test(combined);
+}
+
+async function execNpmWithRateLimitRetry(args, { cwd, env, retries = 2, label = 'npm publish' }) {
+  let attempt = 0;
+  while (true) {
+    try {
+      return await execFileAsync('npm', args, { cwd, env });
+    } catch (err) {
+      if (isRateLimitError(err) && attempt < retries) {
+        attempt += 1;
+        const waitSec = 30 * attempt;
+        console.error(
+          `[bootstrap] npm HTTP 429 rate limit hit for ${label}. Waiting ${waitSec}s before retry ${attempt}/${retries}...`,
+        );
+        await sleep(waitSec * 1000);
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
+async function verifyNpmAuth({ cwd, npmrcPath }) {
+  const args = ['whoami', '--registry', NPM_REGISTRY];
+  if (npmrcPath) {
+    args.push('--userconfig', npmrcPath);
+  }
+  try {
+    const { stdout } = await execFileAsync('npm', args, {
+      cwd,
+      env: buildNpmEnv(npmrcPath),
+    });
+    return stdout.trim();
+  } catch (err) {
+    const detail = `${err?.stderr ?? ''}`.trim() || err?.message || 'Unknown auth error';
+    throw new Error(
+      `npm authentication failed (npm whoami). Verify NPM_TOKEN (must be a Granular Access Token with Read & Write access to @forge-fr and Bypass 2FA enabled for CI) or run 'npm login' locally. Details: ${detail}`,
+    );
+  }
+}
+
+async function publishStagePlaceholder({ pkgDir, manifest, npmrcPath, dryRun, retries }) {
   const stageDir = await fs.mkdtemp(path.join(os.tmpdir(), `forge-stage-${manifest.name.replace(/[^a-z0-9]/gi, '-')}-`));
   try {
     const stageManifest = {
@@ -81,7 +149,7 @@ async function publishStagePlaceholder({ pkgDir, manifest, npmrcPath, dryRun }) 
       description: manifest.description,
       license: manifest.license ?? 'MIT',
       type: 'module',
-      repository: manifest.repository,
+      repository: normalizeRepository(manifest.repository),
       homepage: manifest.homepage,
       bugs: manifest.bugs,
       publishConfig: {
@@ -124,7 +192,12 @@ async function publishStagePlaceholder({ pkgDir, manifest, npmrcPath, dryRun }) 
       args.push('--dry-run');
     }
 
-    await execFileAsync('npm', args, { cwd: stageDir });
+    await execNpmWithRateLimitRetry(args, {
+      cwd: stageDir,
+      env: buildNpmEnv(npmrcPath),
+      retries: dryRun ? 0 : retries,
+      label: `${manifest.name}@0.0.0-stage`,
+    });
     return {
       name: manifest.name,
       version: '0.0.0-stage',
@@ -137,7 +210,7 @@ async function publishStagePlaceholder({ pkgDir, manifest, npmrcPath, dryRun }) 
   }
 }
 
-async function publishDirectPackage({ rootDir, pkgDir, manifest, distTag, npmrcPath, dryRun }) {
+async function publishDirectPackage({ rootDir, pkgDir, manifest, distTag, npmrcPath, dryRun, retries }) {
   const args = [
     'publish',
     pkgDir,
@@ -156,7 +229,12 @@ async function publishDirectPackage({ rootDir, pkgDir, manifest, distTag, npmrcP
     args.push('--dry-run');
   }
 
-  await execFileAsync('npm', args, { cwd: rootDir });
+  await execNpmWithRateLimitRetry(args, {
+    cwd: rootDir,
+    env: buildNpmEnv(npmrcPath),
+    retries: dryRun ? 0 : retries,
+    label: `${manifest.name}@${manifest.version}`,
+  });
   return {
     name: manifest.name,
     version: manifest.version,
@@ -177,6 +255,8 @@ export async function bootstrapNewNpmPackages({
   distTag = 'latest',
   dryRun = false,
   skipBuild = false,
+  delayMs = 5000,
+  retries = 2,
 } = {}) {
   if (mode !== 'stage' && mode !== 'direct') {
     throw new Error(`Invalid --mode "${mode}". Use "stage" or "direct".`);
@@ -218,33 +298,56 @@ export async function bootstrapNewNpmPackages({
   const token = process.env.NPM_TOKEN || process.env.NODE_AUTH_TOKEN || '';
   const { npmrcPath, cleanup } = await createTempNpmrc(token, scope);
   const results = [];
+  let npmUser = null;
 
   try {
+    if (!dryRun && targets.length > 0) {
+      npmUser = await verifyNpmAuth({ cwd: rootDir, npmrcPath });
+      console.error(`[bootstrap] Authenticated to npm as "${npmUser}"`);
+    }
+
     for (let i = 0; i < targets.length; i += 1) {
       const target = targets[i];
+      if (i > 0 && !dryRun && delayMs > 0) {
+        console.error(`[bootstrap] Waiting ${delayMs}ms before next package to respect npm rate limits...`);
+        await sleep(delayMs);
+      }
       console.error(
         `[bootstrap ${i + 1}/${targets.length}] ${target.manifest.name} (mode=${mode}, dryRun=${dryRun})`,
       );
-      if (mode === 'stage') {
-        results.push(
-          await publishStagePlaceholder({
-            pkgDir: target.pkgDir,
-            manifest: target.manifest,
-            npmrcPath,
-            dryRun,
-          }),
-        );
-      } else {
-        results.push(
-          await publishDirectPackage({
-            rootDir,
-            pkgDir: target.pkgDir,
-            manifest: target.manifest,
-            distTag,
-            npmrcPath,
-            dryRun,
-          }),
-        );
+      try {
+        if (mode === 'stage') {
+          results.push(
+            await publishStagePlaceholder({
+              pkgDir: target.pkgDir,
+              manifest: target.manifest,
+              npmrcPath,
+              dryRun,
+              retries,
+            }),
+          );
+        } else {
+          results.push(
+            await publishDirectPackage({
+              rootDir,
+              pkgDir: target.pkgDir,
+              manifest: target.manifest,
+              distTag,
+              npmrcPath,
+              dryRun,
+              retries,
+            }),
+          );
+        }
+      } catch (err) {
+        if (isRateLimitError(err)) {
+          throw new Error(
+            `npm returned HTTP 429 Too Many Requests while creating ${target.manifest.name} (npm's "as user undefined" text is a known npm registry quirk on rate-limited PUT requests — authenticated user was "${npmUser ?? 'unknown'}"). ` +
+              'This usually happens right after publishing 20+ packages in a short window or from a shared GitHub Actions runner IP. ' +
+              'Wait 15-30 minutes and re-run this workflow, OR run locally from your own IP: `npm login && npm run packages:bootstrap-npm -- --mode stage`.',
+          );
+        }
+        throw err;
       }
     }
   } finally {
@@ -255,6 +358,7 @@ export async function bootstrapNewNpmPackages({
     mode,
     dryRun,
     scope,
+    npmUser,
     detectedNewPackages: missingOnNpm.map((t) => t.manifest.name),
     detectedOutdatedPackages: missingCurrentVersion.map((t) => ({
       name: t.manifest.name,
@@ -267,7 +371,7 @@ export async function bootstrapNewNpmPackages({
       mode === 'stage'
         ? [
             'Open each trustedPublisherUrl below on npmjs.com and add GitHub Actions Trusted Publisher (org: forge-fr, repo: forgejs, workflow: release.yml).',
-            'Re-run Actions -> Release (Changesets) on main to publish v1.1.0 with full OIDC provenance for all 25 packages (including @forge-fr/cli).',
+            'Re-run Actions -> Release (Changesets) on main to publish v1.1.0 with full OIDC provenance for all 25 packages.',
           ]
         : [
             'Optionally link GitHub Actions Trusted Publisher (forge-fr/forgejs, release.yml) on each trustedPublisherUrl for future OIDC releases.',
@@ -302,13 +406,22 @@ export async function bootstrapNewNpmPackages({
 }
 
 function parseCliArgs(argv) {
+  const envPackages = (process.env.BOOTSTRAP_PACKAGES || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const parsedDelay = Number(process.env.BOOTSTRAP_DELAY_MS ?? '5000');
+  const parsedRetries = Number(process.env.BOOTSTRAP_RETRIES ?? '2');
+
   const opts = {
     mode: process.env.BOOTSTRAP_MODE || 'stage',
-    packages: [],
+    packages: envPackages,
     includeUnpublishedVersion: process.env.BOOTSTRAP_INCLUDE_OUTDATED === 'true',
     distTag: process.env.BOOTSTRAP_DIST_TAG || 'latest',
     dryRun: process.env.BOOTSTRAP_DRY_RUN === 'true',
     skipBuild: false,
+    delayMs: Number.isFinite(parsedDelay) && parsedDelay >= 0 ? parsedDelay : 5000,
+    retries: Number.isFinite(parsedRetries) && parsedRetries >= 0 ? parsedRetries : 2,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -323,6 +436,10 @@ function parseCliArgs(argv) {
       opts.includeUnpublishedVersion = true;
     } else if (arg === '--tag' && argv[i + 1]) {
       opts.distTag = argv[++i];
+    } else if (arg === '--delay-ms' && argv[i + 1]) {
+      opts.delayMs = Number(argv[++i]);
+    } else if (arg === '--retries' && argv[i + 1]) {
+      opts.retries = Number(argv[++i]);
     } else if (arg === '--dry-run') {
       opts.dryRun = true;
     } else if (arg === '--skip-build') {

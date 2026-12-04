@@ -17,6 +17,7 @@
 - [Installation](./guides/getting-started/installation.md) — System requirements, public npm and GitHub Packages setup, install commands for pnpm, npm, and Bun, TypeScript config, and quick fixes.
 - [Quick Start](./guides/getting-started/quick-start.md) — Create a validated HTTP API with createHttpApp() and validatedHandler(), then run the same code on Node.js, Bun, or Edge.
 - [Your First Application](./guides/getting-started/first-application.md) — Step-by-step backend app combining createKernel(), defineModule(), validatedHandler(), security headers, and clean shutdown.
+- [Migration Guide](./guides/getting-started/migration.md) — Concise side-by-side before/after migration guide from Express, Fastify, Hono, and NestJS to ForgeJS.
 
 ### Part B: Core Concepts
 

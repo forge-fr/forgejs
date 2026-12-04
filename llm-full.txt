@@ -14,6 +14,76 @@
 
 ---
 
+# ForgeJS for AI Coding Agents (v1.1.0)
+
+> Connect Claude Code, Cursor, VS Code Copilot, Windsurf, Codex, or Gemini CLI directly to ForgeJS v1.1.0 documentation via Remote MCP, per-page Markdown endpoints, AGENTS.md rules, and domain Agent Skills.
+
+- **Remote Docs MCP (Streamable HTTP)**: https://github.com/forge-fr/forgejs/mcp
+- **Universal Rules (AGENTS.md)**: https://github.com/forge-fr/forgejs/AGENTS.md
+- **Claude Code Rules (CLAUDE.md)**: https://github.com/forge-fr/forgejs/CLAUDE.md
+- **LLMs Index**: https://github.com/forge-fr/forgejs/llms.txt
+- **Full Corpus**: https://github.com/forge-fr/forgejs/llms-full.txt
+- **Content Negotiation**: Send `Accept: text/markdown` to any docs or API route (or append `.md`) to receive clean Markdown without HTML.
+
+## Remote Docs MCP Tools
+
+| Tool | Purpose |
+| --- | --- |
+| `search_forgejs_docs` | Ranked search across all guides, 25 `@forge-fr/*` packages, symbols, and anti-patterns |
+| `get_forgejs_doc` | Retrieve clean Markdown for any docs route (e.g. `/docs/http/routing`, `/docs/tutorials/playground-backend`) |
+| `get_forgejs_package_api` | Retrieve token-efficient API quick reference, install command, usage snippet, and exports for any of the 25 packages |
+| `get_forgejs_agent_rules` | Fetch `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/forgejs.mdc`, `SKILL.md`, or common AI anti-patterns |
+
+## Domain Agent Skills (`SKILL.md`)
+
+- [ForgeJS HTTP API, Validation & OpenAPI](https://github.com/forge-fr/forgejs/skills/forgejs-http-api/SKILL.md) (`@forge-fr/core, @forge-fr/http, @forge-fr/validation, @forge-fr/openapi, @forge-fr/testing`) — Build typed REST/JSON APIs with createHttpApp, validatedHandler (Zod/Valibot), structured ForgeError handling, OpenAPI 3.1, and createTestClient.
+- [ForgeJS Auth, RBAC/ABAC & OWASP ASVS 5.0.0](https://github.com/forge-fr/forgejs/skills/forgejs-auth-security/SKILL.md) (`@forge-fr/auth, @forge-fr/authorization, @forge-fr/security, @forge-fr/storage`) — Implement Argon2id password hashing, algorithm-pinned JWTs, HttpOnly sessions, RBAC/ABAC tenant guards, rate limiting, CSRF, and SSRF-safe fetch.
+- [ForgeJS Cloudflare Workers & WinterCG Edge](https://github.com/forge-fr/forgejs/skills/forgejs-cloudflare-edge/SKILL.md) (`@forge-fr/edge, @forge-fr/http, @forge-fr/drizzle, @forge-fr/validation`) — Deploy zero-node:* ForgeJS backends to Cloudflare Workers with createEdgeAdapter, createCloudflareWorkerHandler, D1/Drizzle, and Web Crypto.
+- [ForgeJS AI Streaming, Typed RPC, Webhooks & Mail](https://github.com/forge-fr/forgejs/skills/forgejs-ai-rpc/SKILL.md) (`@forge-fr/ai, @forge-fr/client, @forge-fr/webhooks, @forge-fr/mail`) — Build v1.1.0 production SaaS & AI apps using @forge-fr/ai streaming/tool loops, @forge-fr/client end-to-end typed RPC, @forge-fr/webhooks HMAC verification, and @forge-fr/mail failover.
+
+## Common AI Mistakes to Avoid
+
+| Topic | Avoid | Use Instead |
+| --- | --- | --- |
+| Package Scope | `from '@forgejs/http'` | `from '@forge-fr/http'` |
+| Handler Signature | `app.get("/u", (req, res) => res.json({ ok }))` | `app.get("/u", (ctx) => ctx.json({ ok }))` |
+| Body Validation | `const body = ctx.req.body; // unvalidated` | `validatedHandler({ body: Schema }, (ctx, { body }) => ...)` |
+| Edge Boundary | `import fs from 'node:fs/promises'; // in Worker` | `import { createCloudflareWorkerHandler } from '@forge-fr/edge'` |
+| Webhook HMAC | `verify(JSON.stringify(await ctx.json()), sig)` | `verifier.verify(await ctx.request.text(), ctx.request.headers)` |
+| HTTP Testing | `await app.listen({ port: 3456 }); fetch(...)` | `const c = createTestClient(app); await c.get("/health")` |
+| 5xx Exposure | `new ForgeError("DB", err.stack, { status: 500, expose: true })` | `new ForgeError("DB", "Internal", { status: 500, expose: false, cause: err })` |
+| npm Install | `Custom npm.pkg.github.com .npmrc auth token` | `npm install @forge-fr/core @forge-fr/http @forge-fr/node` |
+
+## All 25 `@forge-fr/*` Package Markdown Endpoints
+
+- `@forge-fr/core`: https://github.com/forge-fr/forgejs/api/core.md
+- `@forge-fr/config`: https://github.com/forge-fr/forgejs/api/config.md
+- `@forge-fr/router`: https://github.com/forge-fr/forgejs/api/router.md
+- `@forge-fr/http`: https://github.com/forge-fr/forgejs/api/http.md
+- `@forge-fr/node`: https://github.com/forge-fr/forgejs/api/node.md
+- `@forge-fr/bun`: https://github.com/forge-fr/forgejs/api/bun.md
+- `@forge-fr/edge`: https://github.com/forge-fr/forgejs/api/edge.md
+- `@forge-fr/testing`: https://github.com/forge-fr/forgejs/api/testing.md
+- `@forge-fr/validation`: https://github.com/forge-fr/forgejs/api/validation.md
+- `@forge-fr/database`: https://github.com/forge-fr/forgejs/api/database.md
+- `@forge-fr/drizzle`: https://github.com/forge-fr/forgejs/api/drizzle.md
+- `@forge-fr/prisma`: https://github.com/forge-fr/forgejs/api/prisma.md
+- `@forge-fr/auth`: https://github.com/forge-fr/forgejs/api/auth.md
+- `@forge-fr/authorization`: https://github.com/forge-fr/forgejs/api/authorization.md
+- `@forge-fr/security`: https://github.com/forge-fr/forgejs/api/security.md
+- `@forge-fr/logger`: https://github.com/forge-fr/forgejs/api/logger.md
+- `@forge-fr/cache`: https://github.com/forge-fr/forgejs/api/cache.md
+- `@forge-fr/queue`: https://github.com/forge-fr/forgejs/api/queue.md
+- `@forge-fr/storage`: https://github.com/forge-fr/forgejs/api/storage.md
+- `@forge-fr/openapi`: https://github.com/forge-fr/forgejs/api/openapi.md
+- `@forge-fr/client`: https://github.com/forge-fr/forgejs/api/client.md
+- `@forge-fr/webhooks`: https://github.com/forge-fr/forgejs/api/webhooks.md
+- `@forge-fr/mail`: https://github.com/forge-fr/forgejs/api/mail.md
+- `@forge-fr/ai`: https://github.com/forge-fr/forgejs/api/ai.md
+- `@forge-fr/cli`: https://github.com/forge-fr/forgejs/api/cli.md
+
+---
+
 # ForgeJS Guides & Learning Paths
 
 > Structured backend engineering learning paths covering foundation setup, hands-on modular backend construction, HTTP & validation, data/ORM layers, OWASP ASVS 5.0.0 security, and infrastructure plugins.
@@ -33,6 +103,7 @@
 - [Installation](https://github.com/forge-fr/forgejs/docs/getting-started/installation.md) — System requirements, public npm and GitHub Packages setup, install commands for pnpm, npm, and Bun, TypeScript config, and quick fixes.
 - [Quick Start](https://github.com/forge-fr/forgejs/docs/getting-started/quick-start.md) — Create a validated HTTP API with createHttpApp() and validatedHandler(), then run the same code on Node.js, Bun, or Edge.
 - [Your First Application](https://github.com/forge-fr/forgejs/docs/getting-started/first-application.md) — Step-by-step backend app combining createKernel(), defineModule(), validatedHandler(), security headers, and clean shutdown.
+- [Migration Guide](https://github.com/forge-fr/forgejs/docs/getting-started/migration.md) — Concise side-by-side before/after migration guide from Express, Fastify, Hono, and NestJS to ForgeJS.
 
 ### Part B: Core Concepts
 
@@ -1586,6 +1657,269 @@ src/
 > **SECURITY: Prevent Accidental Data Leaks in Responses**
 >
 > When you pass a response schema to validatedHandler(), any extra fields not listed in the schema (such as ownerId or password hashes) are removed automatically before sending JSON. If the response does not match the schema, ForgeJS fails safely with an internal HTTP 500 error.
+
+---
+
+# Migration Guide
+
+> Concise side-by-side before/after migration guide from Express, Fastify, Hono, and NestJS to ForgeJS.
+
+- **Section**: Getting Started
+- **Packages**: @forge-fr/core, @forge-fr/http, @forge-fr/validation, @forge-fr/security, @forge-fr/node, @forge-fr/edge
+- **Version**: v1.1.0
+- **Updated**: 2026-12-03
+- **HTML URL**: https://github.com/forge-fr/forgejs/docs/getting-started/migration
+- **Markdown URL**: https://github.com/forge-fr/forgejs/docs/getting-started/migration.md
+- **Source**: https://github.com/forge-fr/forgejs/blob/main/docs/quick-start.md
+
+## Quick concept mapping
+
+ForgeJS builds on standard Web Request/Response APIs with explicit TypeScript wiring instead of mutable req/res callbacks or class decorators. Use this table to map familiar primitives directly to ForgeJS.
+
+| Concern | Express / Fastify / Hono / NestJS | ForgeJS Equivalent |
+| --- | --- | --- |
+| HTTP App & Routing | express() / fastify() / new Hono() / @Controller() | createHttpApp() from @forge-fr/http |
+| Input Validation | req.body + manual Zod / JSON Schema / zValidator / class-validator DTO | validatedHandler({ body, query, params, response }, fn) |
+| Middleware & Guards | app.use((req, res, next)) / preHandler / c, next / @UseGuards() | app.use(async (ctx, next) => ...) |
+| Dependency Injection | app.locals / fastify.decorate / c.set / @Injectable() + @Module() | createToken<T>() + defineModule() + createKernel() |
+| Security Headers | helmet() / @fastify/helmet / secureHeaders() | createSecurityHeadersMiddleware() from @forge-fr/security |
+| Runtime Adapter | app.listen() / Bun.serve / export default app | createNodeAdapter(), createBunAdapter(), or createCloudflareWorkerHandler() |
+
+## Migrating from Express
+
+Replace mutable (req, res, next) callbacks, manual express.json() parsing, and helmet() with ctx.json(), validatedHandler(), and createSecurityHeadersMiddleware(). You return a Response instead of calling res.status().json().
+
+> **TIP: Migrate incrementally inside an existing Express app**
+>
+> You do not need a big-bang rewrite. Wrap your ForgeJS app with createNodeMiddleware(app) from @forge-fr/node and mount it on a prefix (for example, expressApp.use("/v2", createNodeMiddleware(forgeApp))) while migrating routes one feature at a time.
+
+**Before — Express (`express-server.ts`)**
+
+```ts
+import express from 'express';
+import helmet from 'helmet';
+import { z } from 'zod';
+
+const app = express();
+app.use(helmet());
+app.use(express.json());
+
+const CreateUser = z.object({ email: z.string().email() });
+
+app.post('/users', (req, res, next) => {
+  const parsed = CreateUser.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.flatten() });
+    return;
+  }
+  res.status(201).json({ id: 'u_1', email: parsed.data.email });
+});
+
+app.listen(3000);
+```
+
+**After — ForgeJS (`forge-server.ts`)**
+
+```ts
+import { createHttpApp } from '@forge-fr/http';
+import { attachProcessShutdown, createNodeAdapter } from '@forge-fr/node';
+import { createSecurityHeadersMiddleware } from '@forge-fr/security';
+import { validatedHandler } from '@forge-fr/validation';
+import { z } from 'zod';
+
+const app = createHttpApp();
+app.use(createSecurityHeadersMiddleware());
+
+const CreateUser = z.object({ email: z.string().email() });
+
+app.post(
+  '/users',
+  validatedHandler({ body: CreateUser }, (ctx, { body }) =>
+    ctx.json({ id: 'u_1', email: body.email }, { status: 201 }),
+  ),
+);
+
+const server = createNodeAdapter(app, { port: 3000 });
+await server.listen();
+attachProcessShutdown({ close: () => server.close() });
+```
+
+## Migrating from Fastify
+
+Swap fastify.register() + JSON Schema / TypeBox route schemas for createHttpApp(), definePlugin(), and validatedHandler() with Standard Schema (Zod v4 or Valibot). Validation errors automatically return consistent RFC 9457 Problem Details.
+
+**Before — Fastify (`fastify-server.ts`)**
+
+```ts
+import Fastify from 'fastify';
+
+const fastify = Fastify({ logger: true });
+
+fastify.get(
+  '/orders/:id',
+  {
+    schema: {
+      params: {
+        type: 'object',
+        required: ['id'],
+        properties: { id: { type: 'string', minLength: 3 } },
+      },
+    },
+  },
+  async (request, reply) => {
+    const { id } = request.params as { id: string };
+    return reply.code(200).send({ orderId: id, status: 'paid' });
+  },
+);
+
+await fastify.listen({ port: 3000 });
+```
+
+**After — ForgeJS (`forge-server.ts`)**
+
+```ts
+import { createHttpApp } from '@forge-fr/http';
+import { createNodeAdapter } from '@forge-fr/node';
+import { validatedHandler } from '@forge-fr/validation';
+import { z } from 'zod';
+
+const app = createHttpApp();
+
+app.get(
+  '/orders/:id',
+  validatedHandler(
+    { params: z.object({ id: z.string().min(3) }) },
+    (ctx, { params }) =>
+      ctx.json({ orderId: params.id, status: 'paid' }),
+  ),
+);
+
+const server = createNodeAdapter(app, { port: 3000 });
+await server.listen();
+```
+
+## Migrating from Hono
+
+Because both Hono and ForgeJS run on Web Standards (Request/Response), migrating edge routes is nearly 1-to-1: rename c to ctx, replace zValidator() with validatedHandler(), and export via createCloudflareWorkerHandler(app) from @forge-fr/edge.
+
+**Before — Hono (Cloudflare Workers) (`hono-worker.ts`)**
+
+```ts
+import { Hono } from 'hono';
+import { zValidator } from '@hono/zod-validator';
+import { z } from 'zod';
+
+const app = new Hono();
+
+const QuerySchema = z.object({
+  q: z.string().min(1),
+});
+
+app.get('/search', zValidator('query', QuerySchema), (c) => {
+  const { q } = c.req.valid('query');
+  return c.json({ query: q, results: [] });
+});
+
+export default app;
+```
+
+**After — ForgeJS (Cloudflare Workers) (`forge-worker.ts`)**
+
+```ts
+import { createCloudflareWorkerHandler } from '@forge-fr/edge';
+import { createHttpApp } from '@forge-fr/http';
+import { validatedHandler } from '@forge-fr/validation';
+import { z } from 'zod';
+
+const app = createHttpApp();
+
+const QuerySchema = z.object({
+  q: z.string().min(1),
+});
+
+app.get(
+  '/search',
+  validatedHandler({ query: QuerySchema }, (ctx, { query }) =>
+    ctx.json({ query: query.q, results: [] }),
+  ),
+);
+
+export default createCloudflareWorkerHandler(app);
+```
+
+## Migrating from NestJS
+
+Replace @Injectable(), @Controller(), @Module(), and reflect-metadata with plain TypeScript tokens (createToken<T>()) and defineModule(). You keep strict modular encapsulation and lifecycle hooks with zero decorators and faster cold starts.
+
+**Before — NestJS (`tasks.nestjs.ts`)**
+
+```ts
+import { Controller, Get, Injectable, Module } from '@nestjs/common';
+
+@Injectable()
+class TasksService {
+  list() {
+    return [{ id: 't_1', title: 'Ship v1.1' }];
+  }
+}
+
+@Controller('tasks')
+class TasksController {
+  constructor(private readonly tasks: TasksService) {}
+
+  @Get()
+  findAll() {
+    return { items: this.tasks.list() };
+  }
+}
+
+@Module({
+  controllers: [TasksController],
+  providers: [TasksService],
+})
+export class TasksModule {}
+```
+
+**After — ForgeJS (`tasks.forge.ts`)**
+
+```ts
+import { createKernel, createToken, defineModule } from '@forge-fr/core';
+import { createHttpApp } from '@forge-fr/http';
+
+interface TasksService {
+  list(): { id: string; title: string }[];
+}
+
+const TasksServiceToken = createToken<TasksService>('tasks.service');
+
+export const TasksModule = defineModule({
+  name: 'tasks',
+  exports: [TasksServiceToken],
+  setup(ctx) {
+    ctx.register(TasksServiceToken, () => ({
+      list: () => [{ id: 't_1', title: 'Ship v1.1' }],
+    }));
+  },
+});
+
+const kernel = createKernel({ modules: [TasksModule] });
+await kernel.start();
+
+const app = createHttpApp();
+const tasks = await kernel.resolve(TasksServiceToken);
+app.get('/tasks', (ctx) => ctx.json({ items: tasks.list() }));
+```
+
+## 5-step migration checklist
+
+- Enable ESM ("type": "module") on Node.js >= 22.18.0 or Bun >= 1.4.0 and install @forge-fr/http, @forge-fr/validation, and your target adapter from public npm.
+- Start incrementally: mount new ForgeJS routes inside an existing Node/Express server via createNodeMiddleware(app) or toNodeHandler(app).
+- Move manual req.body / req.query checks into validatedHandler({ body, query, params, response }) so unexpected fields are stripped automatically.
+- Replace ad-hoc auth, helmet, and rate-limit libraries with @forge-fr/auth and @forge-fr/security defaults.
+- Swap Supertest for createTestClient(app) from @forge-fr/testing to run full HTTP integration tests in memory without binding a port.
+
+- [Quick Start](/docs/getting-started/quick-start) — Run your first validated ForgeJS server on Node.js, Bun, or Edge.
+- [AI Coding Agents & Remote MCP](/ai-agents) — Connect /mcp or drop AGENTS.md so your coding agent migrates routes accurately.
 
 ---
 
@@ -4776,7 +5110,6 @@ No framework can guarantee full app security on its own. ForgeJS ships safe HTTP
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/core
 ```
 
@@ -4861,7 +5194,6 @@ ErrorDetails accepts Record<string, unknown> | readonly unknown[], allowing Zod 
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/config
 ```
 
@@ -4924,7 +5256,6 @@ const plugin = createConfigPlugin({ schema: AppSchema, token: AppConfigToken });
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/router
 ```
 
@@ -4971,7 +5302,6 @@ const matched = router.match('GET', '/users/42');
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/http
 ```
 
@@ -5028,7 +5358,6 @@ app.get('/ping', (ctx) => ctx.json({ pong: true }));
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/node
 ```
 
@@ -5080,7 +5409,6 @@ attachProcessShutdown(server);
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/bun
 ```
 
@@ -5128,7 +5456,6 @@ attachProcessShutdown(server);
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/edge
 ```
 
@@ -5175,7 +5502,6 @@ export default createCloudflareWorkerHandler(app);
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/testing
 ```
 
@@ -5224,7 +5550,6 @@ await client.close();
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/validation
 ```
 
@@ -5284,7 +5609,6 @@ app.post(
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/database
 ```
 
@@ -5350,7 +5674,6 @@ const adapter = kernel.container.resolve(DefaultDatabaseTokens.adapter);
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/drizzle
 ```
 
@@ -5408,7 +5731,6 @@ const db = kernel.container.resolve(DefaultDrizzleTokens.db);
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/prisma
 ```
 
@@ -5464,7 +5786,6 @@ const prisma = kernel.container.resolve(DefaultPrismaTokens.client);
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/auth
 ```
 
@@ -5526,7 +5847,6 @@ const valid = await hasher.verify('correct-horse-battery-staple', hash);
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/authorization
 ```
 
@@ -5588,7 +5908,6 @@ Actor.subject, Actor.tenantId, OwnedResource IDs, and TenantScopedResource.tenan
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/security
 ```
 
@@ -5643,7 +5962,6 @@ const safeFetch = createSafeFetch();
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/logger
 ```
 
@@ -5699,7 +6017,6 @@ logger.info('Service initialized');
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/cache
 ```
 
@@ -5750,7 +6067,6 @@ const value = await cache.getOrSet('user:42', async () => ({ id: '42' }), { ttlM
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/queue
 ```
 
@@ -5809,7 +6125,6 @@ await queue.enqueue('email.welcome', { userId: 'u_1' });
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/storage
 ```
 
@@ -5863,7 +6178,6 @@ const storage = createR2StorageAdapter({
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/openapi
 ```
 
@@ -5918,7 +6232,6 @@ registerOpenApiRoutes(app, {
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/client
 ```
 
@@ -5981,7 +6294,6 @@ const user = await client.api.users[':id'].$get({ params: { id: 'usr_1' } }).the
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/webhooks
 ```
 
@@ -6045,7 +6357,6 @@ app.post('/webhooks/billing', billingWebhook.toRouteHandler());
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/mail
 ```
 
@@ -6112,7 +6423,6 @@ await mailer.sendTemplate({ to: 'dev@example.com', template: welcome, props: { n
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/ai
 ```
 
@@ -6172,7 +6482,6 @@ app.post('/api/chat', async (ctx) => {
 ## Installation
 
 ```bash
-# Add once to .npmrc: @forge-fr:registry=https://npm.pkg.github.com
 npm install @forge-fr/cli
 ```
 

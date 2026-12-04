@@ -6,8 +6,19 @@ ForgeJS v1.1.0 is a clear, modular, pure-ESM TypeScript backend framework built 
 
 - Full unified documentation corpus: [llms-full.txt](https://github.com/forge-fr/forgejs/llms-full.txt) (also available at [llm-full.txt](https://github.com/forge-fr/forgejs/llm-full.txt))
 - Standard index manifest: [llms.txt](https://github.com/forge-fr/forgejs/llms.txt) (also available at [llm.txt](https://github.com/forge-fr/forgejs/llm.txt))
+- Remote Docs MCP Server (Streamable HTTP): [https://github.com/forge-fr/forgejs/mcp](https://github.com/forge-fr/forgejs/mcp)
+- Universal Coding Agent Rules: [AGENTS.md](https://github.com/forge-fr/forgejs/AGENTS.md) · [CLAUDE.md](https://github.com/forge-fr/forgejs/CLAUDE.md)
+- Content Negotiation: Send `Accept: text/markdown` to any docs or API route (or append `.md`) for clean Markdown without HTML.
 - XML Sitemap: [sitemap.xml](https://github.com/forge-fr/forgejs/sitemap.xml)
 - Interactive Multi-Tenant Playground: [Live Playground](https://github.com/forge-fr/forgejs/playground)
+
+## AI Coding Agents, MCP & Domain Skills
+
+- [Use ForgeJS with AI Agents & Remote MCP](https://github.com/forge-fr/forgejs/ai-agents.md): Remote MCP setup (Cursor, Claude Code, VS Code, Windsurf), AGENTS.md/CLAUDE.md rules, prompt recipes, and common AI anti-patterns.
+- [Skill: ForgeJS HTTP API, Validation & OpenAPI](https://github.com/forge-fr/forgejs/skills/forgejs-http-api/SKILL.md): Build typed REST/JSON APIs with createHttpApp, validatedHandler (Zod/Valibot), structured ForgeError handling, OpenAPI 3.1, and createTestClient.
+- [Skill: ForgeJS Auth, RBAC/ABAC & OWASP ASVS 5.0.0](https://github.com/forge-fr/forgejs/skills/forgejs-auth-security/SKILL.md): Implement Argon2id password hashing, algorithm-pinned JWTs, HttpOnly sessions, RBAC/ABAC tenant guards, rate limiting, CSRF, and SSRF-safe fetch.
+- [Skill: ForgeJS Cloudflare Workers & WinterCG Edge](https://github.com/forge-fr/forgejs/skills/forgejs-cloudflare-edge/SKILL.md): Deploy zero-node:* ForgeJS backends to Cloudflare Workers with createEdgeAdapter, createCloudflareWorkerHandler, D1/Drizzle, and Web Crypto.
+- [Skill: ForgeJS AI Streaming, Typed RPC, Webhooks & Mail](https://github.com/forge-fr/forgejs/skills/forgejs-ai-rpc/SKILL.md): Build v1.1.0 production SaaS & AI apps using @forge-fr/ai streaming/tool loops, @forge-fr/client end-to-end typed RPC, @forge-fr/webhooks HMAC verification, and @forge-fr/mail failover.
 
 ## Hands-On Tutorials & Guides
 
@@ -21,6 +32,7 @@ ForgeJS v1.1.0 is a clear, modular, pure-ESM TypeScript backend framework built 
 - [Installation](https://github.com/forge-fr/forgejs/docs/getting-started/installation.md): System requirements, public npm and GitHub Packages setup, install commands for pnpm, npm, and Bun, TypeScript config, and quick fixes.
 - [Quick Start](https://github.com/forge-fr/forgejs/docs/getting-started/quick-start.md): Create a validated HTTP API with createHttpApp() and validatedHandler(), then run the same code on Node.js, Bun, or Edge.
 - [Your First Application](https://github.com/forge-fr/forgejs/docs/getting-started/first-application.md): Step-by-step backend app combining createKernel(), defineModule(), validatedHandler(), security headers, and clean shutdown.
+- [Migration Guide](https://github.com/forge-fr/forgejs/docs/getting-started/migration.md): Concise side-by-side before/after migration guide from Express, Fastify, Hono, and NestJS to ForgeJS.
 
 ## Part B: Core Concepts
 

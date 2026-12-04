@@ -1,0 +1,39 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "ForgeJS (@forge-fr/*)",
+  "description": "Strict-TypeScript, pure-ESM modular backend framework for Node.js, Bun, and Cloudflare Workers across 25 @forge-fr/* packages.",
+  "branch": "main",
+  "folders": [
+    "docs",
+    "examples",
+    "packages",
+    ".agents/skills"
+  ],
+  "excludeFolders": [
+    "benchmarks",
+    "dist",
+    "dist-packages",
+    "node_modules",
+    ".github",
+    "scripts"
+  ],
+  "excludeFiles": [
+    "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
+    "GOVERNANCE.md",
+    "MAINTAINERS.md",
+    "package-lock.json"
+  ],
+  "previousVersions": [
+    {
+      "tag": "v1.0.0"
+    }
+  ],
+  "rules": [
+    "Always import ForgeJS packages from the @forge-fr/* scope (public npm registry), never @forgejs/*.",
+    "Use createHttpApp() from @forge-fr/http and validatedHandler() from @forge-fr/validation instead of Express req/res patterns.",
+    "Keep @forge-fr/edge and Cloudflare Workers code strictly free of node:* imports.",
+    "Verify raw webhook bodies with @forge-fr/webhooks before parsing JSON.",
+    "Live Remote Docs MCP server is available at https://forgejs.web.id/mcp and per-page Markdown at https://forgejs.web.id/llms.txt."
+  ]
+}

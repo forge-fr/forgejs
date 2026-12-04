@@ -58,7 +58,7 @@ npm run build
 4. Verify your changes pass `npm run pr:review`, `npm run build`, `npm run typecheck`, `npm run packages:verify`, and `npm run docs:verify`.
 5. Fill out the Pull Request template checklist cleanly.
 
-For documentation previews and interactive backend testing, visit [https://forgejs.id](https://forgejs.id).
+For documentation previews and interactive backend testing, visit [https://forgejs.web.id](https://forgejs.web.id).
 
 ---
 

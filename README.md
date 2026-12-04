@@ -8,10 +8,11 @@
 
 A modern, strict-TypeScript backend framework built on standard Web APIs. Write your API once and run it on **Node.js (`>=22.18.0`)**, **Bun (`>=1.4.0`)**, or **Cloudflare Workers / Edge** with clean modular structure, built-in validation, and safe OWASP ASVS 5.0.0 defaults.
 
-- **Website & Documentation:** [https://forgejs.id](https://forgejs.id)
-- **Live Interactive Playground:** [https://forgejs.id/playground](https://forgejs.id/playground)
+- **Website & Documentation:** [https://forgejs.web.id](https://forgejs.web.id)
+- **Live Interactive Playground:** [https://forgejs.web.id/playground](https://forgejs.web.id/playground)
 - **9-Step Backend Tutorial:** [Build a Production Backend Step by Step](./docs/tutorials/playground-backend.md)
 - **Documentation Hub (EN & ID):** [Documentation Index](./docs/INDEX.md)
+- **AI Coding Agents & Remote MCP:** [https://forgejs.web.id/ai-agents](https://forgejs.web.id/ai-agents) · Remote MCP: `https://forgejs.web.id/mcp` · [`AGENTS.md`](./AGENTS.md) · [`.agents/skills/`](./.agents/skills) · [`context7.json`](./context7.json)
 - **AI / LLM Docs Feed:** [`llms.txt`](./llms.txt) (or [`llm.txt`](./llm.txt)) · [`llms-full.txt`](./llms-full.txt) (or [`llm-full.txt`](./llm-full.txt))
 
 ---
@@ -156,9 +157,9 @@ npm run bench
 
 ## Documentation (English & Bahasa Indonesia)
 
-- **Portal & Full Corpus Index:** [`docs/INDEX.md`](./docs/INDEX.md) · [`docs/README.md`](./docs/README.md) · [Live Docs Portal](https://forgejs.id/docs/getting-started/introduction)
+- **Portal & Full Corpus Index:** [`docs/INDEX.md`](./docs/INDEX.md) · [`docs/README.md`](./docs/README.md) · [Live Docs Portal](https://forgejs.web.id/docs/getting-started/introduction)
 - **English Guides:** [Quick Start](./docs/quick-start.md) · [Architecture & Plugins](./docs/architecture.md) · [HTTP, Validation, OpenAPI & WebSockets](./docs/http-and-validation.md) · [Database, Auth & Authorization](./docs/data-and-auth.md) · [Security & Observability](./docs/security-and-observability.md) · [Cache, Queue, Storage, CLI & Edge](./docs/infrastructure-and-cli.md)
-- **Hands-On Tutorial:** [Build a Production Modular Backend (9 Steps)](./docs/tutorials/playground-backend.md) · [Interactive Stepper](https://forgejs.id/docs/tutorials/playground-backend)
+- **Hands-On Tutorial:** [Build a Production Modular Backend (9 Steps)](./docs/tutorials/playground-backend.md) · [Interactive Stepper](https://forgejs.web.id/docs/tutorials/playground-backend)
 - **Panduan Bahasa Indonesia:** [Memulai Cepat](./docs/id/quick-start.md) · [Arsitektur & Plugin](./docs/id/architecture.md) · [Keamanan (OWASP ASVS 5.0.0)](./docs/id/security.md) · [Publikasi GitHub Packages](./docs/id/github-packages-publishing.md)
 
 ---
