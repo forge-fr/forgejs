@@ -1,10 +1,10 @@
-name: Bootstrap New npm Packages (0.0.0-stage or Direct Publish)
+name: Bootstrap New npm Packages (0.0.1-stage.0 or Direct Publish)
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'stage (0.0.0-stage placeholder for OIDC Trusted Publisher) or direct (publish 1.1.0 now)'
+        description: 'stage (0.0.1-stage.0 placeholder for OIDC Trusted Publisher) or direct (publish 1.1.0 now)'
         required: true
         default: 'stage'
         type: choice

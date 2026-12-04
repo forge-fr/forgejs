@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ForgeJS New npm Package Bootstrapper (0.0.0-stage or Direct 1.1.0 Publish)
+ * ForgeJS New npm Package Bootstrapper (0.0.1-stage.0 or Direct 1.1.0 Publish)
  *
  * Detects `@forge-fr/*` packages that do not exist yet on public npm
  * (`https://registry.npmjs.org`) — currently `@forge-fr/client`,
@@ -9,9 +9,10 @@
  * linked or v1.1.0 can go live immediately.
  *
  * Modes:
- *   --mode stage   (default) Publishes temporary `0.0.0-stage` placeholders
- *                  under dist-tag `stage` without modifying workspace manifests,
- *                  then prints exact npmjs.com Trusted Publisher setup links.
+ *   --mode stage   (default) Publishes temporary `0.0.1-stage.0` placeholders
+ *                  under dist-tag `stage` without modifying workspace manifests
+ *                  (note: npm forbids `0.0.0*` versions with HTTP 403), then
+ *                  prints exact npmjs.com Trusted Publisher setup links.
  *   --mode direct  Builds and publishes the real workspace version (e.g. 1.1.0)
  *                  under `--tag latest` (or `--tag <distTag>`).
  *
@@ -32,6 +33,7 @@ const execFileAsync = promisify(execFile);
 
 export const NPM_REGISTRY = 'https://registry.npmjs.org';
 export const DEFAULT_NEW_PACKAGES = ['client', 'webhooks', 'mail', 'ai'];
+export const DEFAULT_STAGE_VERSION = '0.0.1-stage.0';
 
 async function checkNpmPackageStatus(pkgName, expectedVersion) {
   const url = `${NPM_REGISTRY}/${encodeURIComponent(pkgName)}`;
@@ -140,12 +142,24 @@ async function verifyNpmAuth({ cwd, npmrcPath }) {
   }
 }
 
-async function publishStagePlaceholder({ pkgDir, manifest, npmrcPath, dryRun, retries }) {
+async function publishStagePlaceholder({
+  pkgDir,
+  manifest,
+  stageVersion,
+  npmrcPath,
+  dryRun,
+  retries,
+}) {
+  if (/^0\.0\.0(?:[-+]|$)/.test(stageVersion)) {
+    throw new Error(
+      `Invalid stageVersion "${stageVersion}": npm registry forbids publishing 0.0.0 / 0.0.0-* versions (HTTP 403). Use e.g. "${DEFAULT_STAGE_VERSION}".`,
+    );
+  }
   const stageDir = await fs.mkdtemp(path.join(os.tmpdir(), `forge-stage-${manifest.name.replace(/[^a-z0-9]/gi, '-')}-`));
   try {
     const stageManifest = {
       name: manifest.name,
-      version: '0.0.0-stage',
+      version: stageVersion,
       description: manifest.description,
       license: manifest.license ?? 'MIT',
       type: 'module',
@@ -196,11 +210,11 @@ async function publishStagePlaceholder({ pkgDir, manifest, npmrcPath, dryRun, re
       cwd: stageDir,
       env: buildNpmEnv(npmrcPath),
       retries: dryRun ? 0 : retries,
-      label: `${manifest.name}@0.0.0-stage`,
+      label: `${manifest.name}@${stageVersion}`,
     });
     return {
       name: manifest.name,
-      version: '0.0.0-stage',
+      version: stageVersion,
       tag: 'stage',
       status: dryRun ? 'dry-run' : 'published',
       trustedPublisherUrl: `https://www.npmjs.com/package/${manifest.name}/access`,
@@ -250,6 +264,7 @@ async function publishDirectPackage({ rootDir, pkgDir, manifest, distTag, npmrcP
 export async function bootstrapNewNpmPackages({
   rootDir = process.cwd(),
   mode = 'stage',
+  stageVersion = DEFAULT_STAGE_VERSION,
   packages = [],
   includeUnpublishedVersion = false,
   distTag = 'latest',
@@ -321,6 +336,7 @@ export async function bootstrapNewNpmPackages({
             await publishStagePlaceholder({
               pkgDir: target.pkgDir,
               manifest: target.manifest,
+              stageVersion,
               npmrcPath,
               dryRun,
               retries,
@@ -415,6 +431,7 @@ function parseCliArgs(argv) {
 
   const opts = {
     mode: process.env.BOOTSTRAP_MODE || 'stage',
+    stageVersion: process.env.BOOTSTRAP_STAGE_VERSION || DEFAULT_STAGE_VERSION,
     packages: envPackages,
     includeUnpublishedVersion: process.env.BOOTSTRAP_INCLUDE_OUTDATED === 'true',
     distTag: process.env.BOOTSTRAP_DIST_TAG || 'latest',
@@ -427,6 +444,7 @@ function parseCliArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--mode' && argv[i + 1]) opts.mode = argv[++i];
+    else if (arg === '--stage-version' && argv[i + 1]) opts.stageVersion = argv[++i];
     else if (arg === '--packages' && argv[i + 1]) {
       opts.packages = argv[++i]
         .split(',')
