@@ -93,7 +93,7 @@ jobs:
       - name: Create Version Packages PR or Publish via Changesets (on main push)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         id: changesets
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
           version: npm run version-packages
           publish: npm run release:publish
